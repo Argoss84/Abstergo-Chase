@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/shared/widgets/discord_community_link.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'package:broken_veil_protocol/shared/services/vibration_service.dart';
 import 'package:broken_veil_protocol/shared/services/socket_environment_service.dart';
@@ -152,6 +153,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
+                  const Card(child: DiscordCommunityLink()),
+                  const SizedBox(height: 12),
                   _buildCollapsibleSection(
                     title: 'Serveur de jeu',
                     subtitle: 'Choisissez l’environnement de connexion.',

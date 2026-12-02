@@ -1,0 +1,36 @@
+name: Annoncer une version sur Discord
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-release-${{ github.event.release.id }}
+  cancel-in-progress: false
+
+jobs:
+  annonce:
+    if: vars.DISCORD_RELEASE_ANNOUNCEMENTS == 'true' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tester les annonces
+        working-directory: Discord
+        run: python -m unittest tests.test_announce_release
+      - name: Envoyer et publier dans les salons abonnés
+        working-directory: Discord
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
+          DISCORD_RELEASE_ANNOUNCEMENTS: ${{ vars.DISCORD_RELEASE_ANNOUNCEMENTS }}
+        run: python announce_release.py
