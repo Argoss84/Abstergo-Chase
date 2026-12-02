@@ -1,0 +1,132 @@
+{
+  "name": "Broken Veil Protocol",
+  "icon": "../Flutter/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+  "roles": [
+    {"name": "Équipe", "color": 15158332, "hoist": true, "mentionable": false,
+     "permissions": ["MANAGE_GUILD", "MANAGE_CHANNELS", "MANAGE_ROLES", "MANAGE_MESSAGES", "MANAGE_THREADS", "MODERATE_MEMBERS"]},
+    {"name": "Modérateur", "color": 3447003, "hoist": true, "mentionable": true,
+     "permissions": ["MANAGE_MESSAGES", "MANAGE_THREADS", "MODERATE_MEMBERS"]},
+    {"name": "Testeur", "color": 10181046, "hoist": false, "mentionable": true, "permissions": []},
+    {"name": "Aix-en-Provence", "color": 15844367, "hoist": false, "mentionable": true, "permissions": []},
+    {"name": "Auvergne-Rhône-Alpes", "mentionable": true, "permissions": []},
+    {"name": "Bourgogne-Franche-Comté", "mentionable": true, "permissions": []},
+    {"name": "Bretagne", "mentionable": true, "permissions": []},
+    {"name": "Centre-Val de Loire", "mentionable": true, "permissions": []},
+    {"name": "Corse", "mentionable": true, "permissions": []},
+    {"name": "Grand Est", "mentionable": true, "permissions": []},
+    {"name": "Hauts-de-France", "mentionable": true, "permissions": []},
+    {"name": "Île-de-France", "mentionable": true, "permissions": []},
+    {"name": "Normandie", "mentionable": true, "permissions": []},
+    {"name": "Nouvelle-Aquitaine", "mentionable": true, "permissions": []},
+    {"name": "Occitanie", "mentionable": true, "permissions": []},
+    {"name": "Pays de la Loire", "mentionable": true, "permissions": []},
+    {"name": "Provence-Alpes-Côte d'Azur", "mentionable": true, "permissions": []},
+    {"name": "Outre-mer", "mentionable": true, "permissions": []}
+  ],
+  "categories": [
+    {
+      "name": "📢 BIENVENUE",
+      "channels": [
+        {"name": "règles", "type": "text", "community": "rules",
+         "topic": "Les règles du serveur. À lire avant de jouer.",
+         "texte": "textes/regles.md",
+         "overwrites": {"@everyone": {"deny": ["SEND_MESSAGES", "CREATE_PUBLIC_THREADS", "ADD_REACTIONS"]},
+                        "@bot": {"allow": ["SEND_MESSAGES"]}}},
+        {"name": "annonces", "type": "announcement",
+         "topic": "Nouvelles versions, événements et actualités de Broken Veil Protocol.",
+         "overwrites": {"@everyone": {"deny": ["SEND_MESSAGES", "CREATE_PUBLIC_THREADS"]},
+                        "@bot": {"allow": ["SEND_MESSAGES"]}}},
+        {"name": "présentez-vous", "type": "text",
+         "topic": "Dites bonjour : votre ville, comment vous avez découvert le jeu, vos plus belles parties."}
+      ]
+    },
+    {
+      "name": "🎯 TROUVER UNE PARTIE",
+      "channels": [
+        {"name": "cherche-partie", "type": "forum", "texte": "textes/cherche-partie.md",
+         "tags": [
+           {"name": "Aix-en-Provence", "emoji": "⭐"},
+           {"name": "Auvergne-Rhône-Alpes"}, {"name": "Bourgogne-Franche-Comté"},
+           {"name": "Bretagne"}, {"name": "Centre-Val de Loire"}, {"name": "Corse"},
+           {"name": "Grand Est"}, {"name": "Hauts-de-France"}, {"name": "Île-de-France"},
+           {"name": "Normandie"}, {"name": "Nouvelle-Aquitaine"}, {"name": "Occitanie"},
+           {"name": "Pays de la Loire"}, {"name": "Provence-Alpes-Côte d'Azur"},
+           {"name": "Outre-mer"}
+         ]},
+        {"name": "organiser-une-partie", "type": "text",
+         "topic": "Pour se coordonner autour d'une partie : horaires, point de rendez-vous, covoiturage. Pour chercher des joueurs, utilisez le forum cherche-partie."},
+        {"name": "Partie 1", "type": "voice"},
+        {"name": "Partie 2", "type": "voice"}
+      ]
+    },
+    {
+      "name": "🕵️ LE JEU",
+      "channels": [
+        {"name": "discussions", "type": "text", "topic": "Tout ce qui concerne Broken Veil Protocol."},
+        {"name": "stratégies", "type": "text",
+         "topic": "Les astuces des Agents pour capturer, celles des Rogues pour pirater les objectifs sans se faire prendre."},
+        {"name": "photos-de-parties", "type": "text",
+         "topic": "Vos photos et vidéos de parties. Floutez les visages des personnes qui ne jouent pas."}
+      ]
+    },
+    {
+      "name": "🛠️ RETOURS & BUGS",
+      "channels": [
+        {"name": "bugs", "type": "forum", "texte": "textes/bugs.md",
+         "tags": [{"name": "nouveau", "emoji": "🆕"}, {"name": "confirmé", "emoji": "🔍"}, {"name": "corrigé", "emoji": "✅"}]},
+        {"name": "idées", "type": "forum", "texte": "textes/idees.md", "default_reaction": "👍"},
+        {"name": "testeurs", "type": "text",
+         "topic": "Versions de test et retours des testeurs. Ne partagez pas les fichiers d'installation en dehors de ce salon.",
+         "overwrites": {
+           "@everyone": {"deny": ["VIEW_CHANNEL"]},
+           "@bot": {"allow": ["VIEW_CHANNEL"]},
+           "Testeur": {"allow": ["VIEW_CHANNEL"]},
+           "Modérateur": {"allow": ["VIEW_CHANNEL"]},
+           "Équipe": {"allow": ["VIEW_CHANNEL"]}
+         }}
+      ]
+    },
+    {
+      "name": "🔒 ÉQUIPE",
+      "overwrites": {
+        "@everyone": {"deny": ["VIEW_CHANNEL"]},
+        "@bot": {"allow": ["VIEW_CHANNEL"]},
+        "Modérateur": {"allow": ["VIEW_CHANNEL"]},
+        "Équipe": {"allow": ["VIEW_CHANNEL"]}
+      },
+      "channels": [
+        {"name": "modération", "type": "text", "community": "updates",
+         "topic": "Échanges de l'équipe et mises à jour envoyées par Discord."},
+        {"name": "journal", "type": "text", "topic": "Alertes de l'AutoMod."}
+      ]
+    }
+  ],
+  "onboarding": {
+    "default_channels": ["règles", "annonces", "présentez-vous", "cherche-partie", "organiser-une-partie",
+                         "discussions", "stratégies", "photos-de-parties", "bugs", "idées"],
+    "prompts": [
+      {"title": "Où jouez-vous ?", "options": [
+        {"title": "Aix-en-Provence", "emoji": "⭐", "roles": ["Aix-en-Provence"]},
+        {"title": "Auvergne-Rhône-Alpes", "roles": ["Auvergne-Rhône-Alpes"]},
+        {"title": "Bourgogne-Franche-Comté", "roles": ["Bourgogne-Franche-Comté"]},
+        {"title": "Bretagne", "roles": ["Bretagne"]},
+        {"title": "Centre-Val de Loire", "roles": ["Centre-Val de Loire"]},
+        {"title": "Corse", "roles": ["Corse"]},
+        {"title": "Grand Est", "roles": ["Grand Est"]},
+        {"title": "Hauts-de-France", "roles": ["Hauts-de-France"]},
+        {"title": "Île-de-France", "roles": ["Île-de-France"]},
+        {"title": "Normandie", "roles": ["Normandie"]},
+        {"title": "Nouvelle-Aquitaine", "roles": ["Nouvelle-Aquitaine"]},
+        {"title": "Occitanie", "roles": ["Occitanie"]},
+        {"title": "Pays de la Loire", "roles": ["Pays de la Loire"]},
+        {"title": "Provence-Alpes-Côte d'Azur", "roles": ["Provence-Alpes-Côte d'Azur"]},
+        {"title": "Outre-mer", "roles": ["Outre-mer"]}
+      ]}
+    ]
+  },
+  "automod": [
+    {"name": "Liens d'invitation", "kind": "invites", "alert_channel": "journal"},
+    {"name": "Mentions en masse", "kind": "mention_spam", "alert_channel": "journal"},
+    {"name": "Spam", "kind": "spam", "alert_channel": "journal"}
+  ]
+}
