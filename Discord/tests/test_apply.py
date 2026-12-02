@@ -70,6 +70,20 @@ class TestApi(unittest.TestCase):
 
 
 class TestApply(unittest.TestCase):
+    def test_action_en_echec_identifiee_et_arret(self):
+        class Panne(FakeAPI):
+            def request(self, method, path, body=None):
+                if len(self.calls) == 1:
+                    raise DiscordError(403, "Missing Permissions")
+                return super().request(method, path, body)
+        api, sorties = Panne(), []
+        actions = [Action("create_role", name, {"name": name}) for name in ("A", "B", "C")]
+        with self.assertRaises(DiscordError):
+            apply_plan(api, GUILD_ID, actions, empty_state(), out=sorties.append)
+        self.assertEqual(sorties, ["Application : create_role : A", "Application : create_role : B",
+                                   "Action en échec : create_role : B"])
+        self.assertEqual(len(api.calls), 1)
+
     def test_resolution_references(self):
         api = FakeAPI()
         actions = [
@@ -121,6 +135,16 @@ class TestMain(unittest.TestCase):
     def test_variables_manquantes(self):
         self.assertEqual(self.lancer(["--config", SERVEUR], FakeAPI(), env={}), 2)
         self.assertTrue(any("DISCORD_BOT_TOKEN manquant" in s for s in self.sorties))
+
+    def test_communaute_absente_arret_avant_automod(self):
+        for argv in ([], ["--dry-run"]):
+            with self.subTest(argv=argv):
+                state = empty_state()
+                state["guild"]["features"] = []
+                api = FakeAPI(state)
+                self.assertEqual(self.lancer(argv + ["--config", SERVEUR], api), 4)
+                self.assertEqual(api.calls, [("GET", f"/guilds/{GUILD_ID}", None)])
+                self.assertIn("Activez la Communauté à la main", self.sorties[-1])
 
     def test_description_invalide_avant_reseau(self):
         with open(SERVEUR, encoding="utf-8") as f:

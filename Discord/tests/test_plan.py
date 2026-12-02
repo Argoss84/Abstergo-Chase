@@ -1,8 +1,9 @@
 import os
+import json
 import unittest
 
 from bvp_discord.config import PERMISSIONS, load_config
-from bvp_discord.plan import build_plan, overwrite_bits
+from bvp_discord.plan import build_plan, overwrite_bits, CommunityNotEnabled, _onboarding_view, _onboarding_payload
 from tests.simulate import BOT_ID, GUILD_ID, empty_state, simulate
 
 SERVEUR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "serveur.json")
@@ -35,6 +36,44 @@ class TestPlan(unittest.TestCase):
     def test_idempotent(self):
         construit = simulate(self.vide, build_plan(self.cfg, self.vide))
         self.assertEqual(build_plan(self.cfg, construit), [])
+
+    def test_communaute_absente(self):
+        self.vide["guild"]["features"] = []
+        with self.assertRaises(CommunityNotEnabled):
+            build_plan(self.cfg, self.vide)
+
+    def test_accueil_reponse_discord_reelle(self):
+        path = os.path.join(os.path.dirname(__file__), "fixtures", "onboarding-2026-12-02.json")
+        with open(path, encoding="utf-8") as f:
+            fixture = json.load(f)
+        ob = fixture["onboarding"]
+        refs = fixture["channel_refs"]
+        for prompt in ob["prompts"]:
+            for option in prompt["options"]:
+                refs.update({i: "@role:" + option["title"] for i in option["role_ids"]})
+        self.assertEqual(_onboarding_view(ob, refs),
+                         _onboarding_view(_onboarding_payload(self.cfg, ob), {}))
+
+    def test_accueil_associations_sans_ordre(self):
+        etat = simulate(self.vide, build_plan(self.cfg, self.vide))
+        etat["onboarding"]["default_channel_ids"].reverse()
+        self.assertEqual(build_plan(self.cfg, etat), [])
+
+    def test_accueil_detecte_vrais_ecarts(self):
+        for mutation in ("in_onboarding", "channel_ids", "option_order", "default_channels"):
+            with self.subTest(mutation=mutation):
+                etat = simulate(self.vide, build_plan(self.cfg, self.vide))
+                ob = etat["onboarding"]
+                prompt = ob["prompts"][0]
+                if mutation == "in_onboarding":
+                    prompt["in_onboarding"] = False
+                elif mutation == "channel_ids":
+                    prompt["options"][0]["channel_ids"] = ["123"]
+                elif mutation == "option_order":
+                    prompt["options"].reverse()
+                else:
+                    ob["default_channel_ids"].pop()
+                self.assertEqual([a.kind for a in build_plan(self.cfg, etat)], ["onboarding"])
 
     def test_mise_a_jour_sujet(self):
         etat = simulate(self.vide, build_plan(self.cfg, self.vide))

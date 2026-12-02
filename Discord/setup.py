@@ -11,7 +11,7 @@ import sys
 from bvp_discord.api import DiscordAPI, DiscordError
 from bvp_discord.apply import apply_plan, fetch_state
 from bvp_discord.config import iter_channels, load_config, validate
-from bvp_discord.plan import build_plan, _onboarding_payload
+from bvp_discord.plan import build_plan, _onboarding_payload, CommunityNotEnabled
 
 DEFAULT_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "serveur.json")
 
@@ -57,9 +57,12 @@ def main(argv=None, api_factory=DiscordAPI, env=None, out=print):
         out(_compte(len(actions), "prévu"))
         if args.dry_run or not actions:
             return 0
-        done = apply_plan(api, guild_id, actions, state)
+        done = apply_plan(api, guild_id, actions, state, out=out)
         out(_compte(done, "appliqué"))
         return 0
+    except CommunityNotEnabled as err:
+        out(str(err))
+        return 4
     except DiscordError as err:
         out(str(err))
         return 3

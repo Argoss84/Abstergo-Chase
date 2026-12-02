@@ -11,7 +11,7 @@ BOT_ID = "9000"
 
 def empty_state():
     return {
-        "guild": {"id": GUILD_ID, "features": [], "icon": None,
+        "guild": {"id": GUILD_ID, "features": ["COMMUNITY"], "icon": None,
                   "rules_channel_id": None, "public_updates_channel_id": None},
         "roles": [{"id": GUILD_ID, "name": "@everyone", "permissions": "0"}],
         "channels": [],
