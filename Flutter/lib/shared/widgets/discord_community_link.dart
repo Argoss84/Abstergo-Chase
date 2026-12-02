@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const discordCommunityUrl = 'https://discord.gg/X2DYkY9Wtr';
+const discordCommunityUrl = 'https://discord.gg/BMBFQC3Haj';
 
 Future<void> openDiscordCommunity(BuildContext context) async {
   var opened = false;
