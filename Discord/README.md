@@ -47,7 +47,7 @@ de salons et rôles sont comparées sans ordre, les questions et options gardent
 ## Communauté et annonces de versions
 
 Invitation publique permanente vers **#règles**, utilisations illimitées :
-[Rejoindre la communauté](https://discord.gg/X2DYkY9Wtr).
+[Rejoindre la communauté](https://discord.gg/BMBFQC3Haj).
 Le forum [bugs](https://discord.com/channels/1577690629528363101/1577698452853362758)
 accueille les signalements après l’adhésion au serveur.
 
