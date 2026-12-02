@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/shared/widgets/discord_community_link.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_chat_sheet.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'dart:async';
@@ -2121,6 +2122,7 @@ class _GamePageState extends State<GamePage>
             icon: const Icon(Icons.replay),
             label: const Text('Retour au salon'),
           ),
+          const DiscordCommunityLink(afterGame: true),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 12, bottom: 4),
             child: Align(

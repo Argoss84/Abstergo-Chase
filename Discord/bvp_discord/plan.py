@@ -27,6 +27,16 @@ AUTOMOD_MESSAGES = {
 }
 
 
+class CommunityNotEnabled(ValueError):
+    """Le propriétaire doit activer la Communauté dans Discord."""
+
+
+def require_community(guild):
+    if "COMMUNITY" not in guild.get("features", []):
+        raise CommunityNotEnabled(
+            "Activez la Communauté à la main (Paramètres › Activer la communauté), puis relancez")
+
+
 @dataclass
 class Action:
     kind: str
@@ -213,16 +223,21 @@ def _onboarding_view(ob, refs):
     prompts = []
     for p in ob.get("prompts", []):
         opts = [(o["title"], o.get("emoji_name") or (o.get("emoji") or {}).get("name"),
-                 tuple(r(i) for i in o.get("role_ids", [])))
+                 tuple(sorted(r(i) for i in o.get("role_ids", []))),
+                 tuple(sorted(r(i) for i in o.get("channel_ids", []))))
                 for o in p.get("options", [])]
-        prompts.append((p["title"], p.get("type"), p.get("single_select"), p.get("required"), tuple(opts)))
-    return (prompts, [r(i) for i in ob.get("default_channel_ids", [])], ob.get("enabled"), ob.get("mode", 0))
+        prompts.append((p["title"], p.get("type"), p.get("single_select"), p.get("required"),
+                        p.get("in_onboarding"), tuple(opts)))
+    # Discord renvoie ces associations dans un ordre indépendant de la configuration.
+    return (prompts, sorted(r(i) for i in ob.get("default_channel_ids", [])),
+            ob.get("enabled"), ob.get("mode", 0))
 
 
 # --- Plan --------------------------------------------------------------------
 
 def build_plan(cfg, state):
     """Liste ordonnée des actions qui mettent le serveur en conformité avec cfg."""
+    require_community(state["guild"])
     refs = _id_to_ref(state)
     actions = []
 
@@ -245,8 +260,7 @@ def build_plan(cfg, state):
     rules = next(ch["name"] for _, ch in iter_channels(cfg) if ch.get("community") == "rules")
     updates = next(ch["name"] for _, ch in iter_channels(cfg) if ch.get("community") == "updates")
     g = state["guild"]
-    if ("COMMUNITY" not in g.get("features", [])
-            or refs.get(g.get("rules_channel_id")) != "@channel:" + rules
+    if (refs.get(g.get("rules_channel_id")) != "@channel:" + rules
             or refs.get(g.get("public_updates_channel_id")) != "@channel:" + updates):
         actions.append(Action("community", "serveur", {
             "features": sorted(set(g.get("features", [])) | {"COMMUNITY"}),

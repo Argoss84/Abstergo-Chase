@@ -41,5 +41,5 @@ jobs:
           if [ "$MODE" = "appliquer" ]; then
             python setup.py
           else
-            python setup.py --dry-run
+            python setup.py --dry-run --onboarding-diagnostics
           fi
