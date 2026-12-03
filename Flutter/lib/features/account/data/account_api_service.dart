@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:broken_veil_protocol/app/config/app_runtime_config.dart';
 import 'package:flutter/foundation.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:http/http.dart' as http;
 
 class AccountApiException implements Exception {
@@ -85,7 +86,13 @@ class AccountApiService {
            (useProduction
                ? AppRuntimeConfig.serverBddProductionUrl
                : AppRuntimeConfig.serverBddDevelopmentUrl),
-       _client = client;
+       _client = client {
+    final uri = Uri.tryParse(_baseUrl);
+    AppLogger.info(
+      'Player API configuration: production=$_useProduction, '
+      'scheme=${uri?.scheme}, host=${uri?.host}, configured=$isConfigured',
+    );
+  }
 
   final bool _useProduction;
   final String _baseUrl;

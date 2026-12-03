@@ -169,20 +169,24 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
                   if (_accountApi.isConfigured)
-                  for (final entry in const [
-                    ('history', 'Mes parties', Icons.history),
-                    ('friends', 'Amis', Icons.people_outline),
-                    ('bonuses', 'Progression et bonus', Icons.stars_outlined),
-                    ('premium', 'Abonnement', Icons.workspace_premium_outlined),
-                  ])
-                    ListTile(
-                      leading: Icon(entry.$3),
-                      title: Text(entry.$2),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(
-                        '${PlayerPlatformPage.routePath}/${entry.$1}',
+                    for (final entry in const [
+                      ('history', 'Mes parties', Icons.history),
+                      ('friends', 'Amis', Icons.people_outline),
+                      ('bonuses', 'Progression et bonus', Icons.stars_outlined),
+                      (
+                        'premium',
+                        'Abonnement',
+                        Icons.workspace_premium_outlined,
                       ),
-                    ),
+                    ])
+                      ListTile(
+                        leading: Icon(entry.$3),
+                        title: Text(entry.$2),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(
+                          '${PlayerPlatformPage.routePath}/${entry.$1}',
+                        ),
+                      ),
                   const AppSectionHeading(
                     title: 'Votre profil',
                     subtitle:
