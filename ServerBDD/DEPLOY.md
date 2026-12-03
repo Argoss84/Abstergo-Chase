@@ -1,5 +1,46 @@
 # Déployer la plateforme sur o2switch
 
+## Raccordement mobile préparé le 2 décembre 2026
+
+La configuration Android 1.0.18 (19) cible
+`https://brokenveilprotocol.fr/player-api`. L’API et son compte SQL dédié ont été
+déployés avec l’accord explicite d’Alexandre le 2 décembre. Le préfixe cPanel a été
+corrigé le 3 décembre : `/health` répond 200 et les profils anonymes sont refusés
+avec 401. Le code exécuté correspond à celui du dépôt (empreinte vérifiée).
+Le 3 décembre, l’APK extrait du bundle signé a validé sur un émulateur isolé la
+connexion Cognito, la lecture et la modification du profil en production, sa
+relecture après redémarrage du processus, puis la suppression du seul compte de
+contrôle. L’absence de ce compte dans Cognito a été vérifiée et ses identifiants
+locaux temporaires ont été effacés. Ces vérifications couvrent les profils ; la
+persistance des parties par le serveur de signalisation reste distincte.
+La base déjà importée est
+`yugo5493_broken_veil` ; la copie SQL seule ne fournit aucun endpoint mobile.
+
+Le paquet `Flutter/build/BrokenVeilProtocol-player-api-1.0.18.zip` contient
+le runtime Node.js et ses dépendances JavaScript verrouillées, sans secret SQL.
+Le décompresser dans `/home/yugo5493/bvp-player-api`, hors de la racine publique,
+et créer une application Node.js 22, mode production, fichier `app.cjs`, sur
+`brokenveilprotocol.fr/player-api`.
+
+Définir `PASSENGER=true`, `APP_BASE_PATH=/player-api`, `NODE_ENV=production`, `TRUST_PROXY=1`,
+`DATABASE_HOST=localhost`, `DATABASE_PORT=3306`, `DATABASE_NAME=yugo5493_broken_veil`,
+`DATABASE_SSL=false`, `COGNITO_ISSUER=https://cognito-idp.eu-west-3.amazonaws.com/eu-west-3_UsmMc4F3e`
+et `COGNITO_AUDIENCE=5i7coe0slu9oju2kq7c9ctb2hl`.
+Les variables `DATABASE_USER` et `DATABASE_PASSWORD` restent exclusivement sur
+l’hébergement. Ne pas réutiliser le compte de lecture seule de la vitrine.
+
+La base importée doit contenir les six migrations fournies. Avec
+`MIGRATE_ON_START=false`, le démarrage vérifie leur présence sans DDL ; le compte
+SQL d’exécution peut se limiter à SELECT, INSERT, UPDATE et DELETE sur cette base.
+Appliquer toute migration manquante séparément avec un compte habilité avant
+de démarrer l’API. Ne pas remplacer ni réimporter les données existantes.
+
+Après déploiement : vérifier `/player-api/health`, le refus des appels anonymes
+sur `/player-api/api/users/me`, puis synchroniser un compte Cognito de test et
+vérifier la lecture et la mise à jour du profil. Les flux Android de profils sont
+raccordés ici ; la persistance des prochaines parties par la signalisation
+nécessite aussi son raccordement décrit plus bas.
+
 ## Base métier
 
 1. Dans cPanel, créer une base MySQL et un utilisateur dédié. cPanel ajoute le préfixe du compte aux deux noms. Conserver le moteur InnoDB.

@@ -188,7 +188,7 @@ class _CreateLobbyDetailsSheetState extends State<CreateLobbyDetailsSheet> {
                             ),
                             _numberField(
                               id: 'victory',
-                              label: 'Objectifs à capturer',
+                              label: 'Objectifs à pirater',
                               helper:
                                   'Nombre nécessaire pour une victoire des Rogues.',
                               value: _form.victoryConditionObjectives,
@@ -230,9 +230,9 @@ class _CreateLobbyDetailsSheetState extends State<CreateLobbyDetailsSheet> {
                           ],
                         ),
                         _group(
-                          title: 'Rôles et capture',
+                          title: 'Piratage et capture',
                           description:
-                              'Temps du hack et portée de chaque rôle.',
+                              'Durée du piratage et portée de chaque rôle.',
                           icon: Icons.bolt_outlined,
                           expanded: _showRoles,
                           onToggle: () =>
@@ -244,7 +244,7 @@ class _CreateLobbyDetailsSheetState extends State<CreateLobbyDetailsSheet> {
                               label: 'Portée Rogue',
                               unit: 'm',
                               helper:
-                                  'Distance maximale pour hacker un objectif.',
+                                  'Distance maximale pour pirater un objectif.',
                               value: _form.rogueRange,
                               onChanged: (v) =>
                                   _form = _form.copyWith(rogueRange: v),
@@ -390,7 +390,7 @@ class _CreateLobbyDetailsSheetState extends State<CreateLobbyDetailsSheet> {
     return [
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
-        title: const Text('Temps bonus par capture Rogue'),
+        title: const Text('Temps bonus par objectif piraté'),
         value: bonusEnabled,
         onChanged: (enabled) => setState(() {
           _form = _form.copyWith(
@@ -404,7 +404,7 @@ class _CreateLobbyDetailsSheetState extends State<CreateLobbyDetailsSheet> {
         _numberField(
           id: 'capture-bonus',
           label: 'Temps ajouté',
-          helper: 'Secondes ajoutées pour chaque objectif capturé.',
+          helper: 'Secondes ajoutées pour chaque objectif piraté.',
           unit: 's',
           maximum: 3600,
           value: _form.captureTimeBonusSeconds,
@@ -513,9 +513,9 @@ class _CreateLobbyDetailsSheetState extends State<CreateLobbyDetailsSheet> {
           ),
         ],
         decoration: _decoration(
-          'Durée du hack',
+          'Durée du piratage',
           unit: 's',
-          helper: 'Temps nécessaire pour capturer un objectif.',
+          helper: 'Temps nécessaire pour pirater un objectif.',
         ),
         validator: (raw) {
           final milliseconds = _parseHackMilliseconds(raw ?? '');

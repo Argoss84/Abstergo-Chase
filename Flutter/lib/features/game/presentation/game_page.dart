@@ -1,3 +1,5 @@
+import 'package:broken_veil_protocol/shared/widgets/discord_community_link.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_chat_sheet.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'dart:async';
@@ -741,7 +743,7 @@ class _GamePageState extends State<GamePage>
                           isError: outOfZone,
                           message: outOfZone
                               ? (reentryPoint == null
-                                    ? 'Entrez dans la zone de jeu.'
+                                    ? 'Entrez sur le terrain.'
                                     : 'Revenez par votre point de sortie pour reprendre le jeu.')
                               : 'Rogue détecté · ${objectiveIntrusions.join(', ')}',
                         ),
@@ -866,7 +868,7 @@ class _GamePageState extends State<GamePage>
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Capture interrompue: vous êtes sorti de la zone.',
+                                'Piratage interrompu. Vous êtes sorti de la zone.',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
@@ -1269,7 +1271,7 @@ class _GamePageState extends State<GamePage>
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Capture en cours... ${clamped}s',
+                  'Piratage en cours… $clamped s',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
@@ -1368,11 +1370,11 @@ class _GamePageState extends State<GamePage>
                       return;
                     }
                     if (_controller.isAnyObjectiveCapturing) {
-                      _showFabPlaceholder('Capture déjà en cours');
+                      _showFabPlaceholder('Piratage déjà en cours');
                       return;
                     }
                     if (!_controller.canTriggerRogueObjectiveCapture) {
-                      _showFabPlaceholder('Aucun objectif a portée');
+                      _showFabPlaceholder('Aucun objectif à portée');
                       return;
                     }
                     setState(() => _isActionFabOpen = false);
@@ -1566,7 +1568,13 @@ class _GamePageState extends State<GamePage>
     try {
       final zoom = _mapController.camera.zoom;
       return zoom.isFinite && zoom > 0 ? zoom : _kDefaultGameMapZoom;
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : game_page._currentMapZoom',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'game_page._currentMapZoom',
+      );
       return _kDefaultGameMapZoom;
     }
   }
@@ -1651,7 +1659,7 @@ class _GamePageState extends State<GamePage>
   Future<void> _openAgentTargetCaptureModal() async {
     setState(() => _isActionFabOpen = false);
     if ((_controller.playerRole ?? '').toUpperCase() != 'AGENT') {
-      _showFabPlaceholder('Action réservée agent');
+      _showFabPlaceholder('Action réservée aux Agents');
       return;
     }
     if (!_controller.gameStarted) {
@@ -1683,7 +1691,7 @@ class _GamePageState extends State<GamePage>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Capture Rogue par ciblage',
+                          'Capturer un Rogue',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -1691,8 +1699,8 @@ class _GamePageState extends State<GamePage>
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Visez le rogue avec le haut du téléphone '
-                          '(distance <= ${maxCaptureDistance.toStringAsFixed(0)} m).',
+                          'Visez avec le haut du téléphone en direction du Rogue. '
+                          'Portée maximale de ${maxCaptureDistance.toStringAsFixed(0)} m.',
                         ),
                         const SizedBox(height: 12),
                         Container(
@@ -1969,7 +1977,13 @@ class _GamePageState extends State<GamePage>
       final decoded = jsonDecode(encoded);
       if (decoded is! Map) return null;
       data = Map<String, dynamic>.from(decoded);
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : game_page._tryParsePingMessage',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'game_page._tryParsePingMessage',
+      );
       return null;
     }
     if (data['kind']?.toString() != 'role-ping') return null;
@@ -2116,6 +2130,7 @@ class _GamePageState extends State<GamePage>
                     icon: const Icon(Icons.location_searching),
                   ),
           ),
+          const DiscordCommunityLink(afterGame: true),
           TextButton.icon(
             onPressed: _returnToLobby,
             icon: const Icon(Icons.replay),
@@ -2264,7 +2279,8 @@ class _GamePageState extends State<GamePage>
                             CreateLobbyDefaults.durationSeconds,
                       ),
                     ),
-                    if (bonus > 0) _kvInfo('Bonus par capture', '+$bonus s'),
+                    if (bonus > 0)
+                      _kvInfo('Bonus par objectif piraté', '+$bonus s'),
                     _kvInfo(
                       'Positions des Agents',
                       interval == 0 ? 'Temps réel' : 'Toutes les $interval s',
@@ -2436,13 +2452,13 @@ class _GamePageState extends State<GamePage>
     }
 
     if (anyObjectiveCapturing && !_prevAnyObjectiveCapturing) {
-      _playAnnouncement("Début de capture d'un point par les rogues.");
+      _playAnnouncement('Les Rogues commencent à pirater un objectif.');
     }
     if (capturedObjectivesCount > _prevCapturedObjectivesCount) {
-      _playAnnouncement('Un point a été capturé par les rogues.');
+      _playAnnouncement('Les Rogues ont piraté un objectif.');
     }
     if (capturedRoguesCount > _prevCapturedRoguesCount) {
-      _playAnnouncement('Un rogue a été capturé.');
+      _playAnnouncement('Un Rogue a été capturé.');
     }
     if (allPlayersInStartZone &&
         !_prevAllPlayersInStartZone &&
@@ -2474,7 +2490,13 @@ class _GamePageState extends State<GamePage>
   Future<void> _playAnnouncement(String text) async {
     try {
       await SystemSound.play(SystemSoundType.alert);
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : game_page._playAnnouncement',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'game_page._playAnnouncement',
+      );
       // Keep game flow resilient if system sound is unavailable.
     }
     await _ttsService.speakIfEnabled(text);
@@ -2511,14 +2533,14 @@ class _GamePageState extends State<GamePage>
           widget.bootstrap.lobby.form?.victoryConditionObjectives ??
           _controller.objectives.length;
       if (winnerReason == 'OBJECTIVES_CAPTURED') {
-        return 'Objectifs capturés ($captured/$required).';
+        return 'Objectifs piratés ($captured/$required).';
       }
-      return 'Objectifs capturés.';
+      return 'Objectifs piratés.';
     }
 
     // AGENT
     if (winnerReason == 'ALL_ROGUES_CAPTURED') {
-      return 'Tous les rogues ont été capturés.';
+      return 'Tous les Rogues ont été capturés.';
     }
     if (winnerReason == 'TIMEOUT') {
       return 'Le temps est écoulé.';

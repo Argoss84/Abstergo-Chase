@@ -100,7 +100,8 @@ export async function startRound(round) {
     if (round.checkpoint) await saveRuntime(db, round.checkpoint);
     const bonusesByPlayer = {};
     for (const player of round.players) bonusesByPlayer[player.player_external_id] = await loadout(db, player.user_id, player.role);
-    return { round_key: round.round_key, round_number: current.round_number, bonuses_by_player: bonusesByPlayer };
+    // MariaDB returns the MAX(...) + 1 expression as a decimal string.
+    return { round_key: round.round_key, round_number: Number(current.round_number), bonuses_by_player: bonusesByPlayer };
   });
 }
 

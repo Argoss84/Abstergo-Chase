@@ -49,7 +49,7 @@ export class AdminServices {
     if (!collectorUrl || !collectorToken) throw new HttpError(503, 'Collecteur de diagnostics à configurer');
     const path = diagnosticPaths[section];
     if (!path) throw new HttpError(404, 'Vue de diagnostic introuvable');
-    const url = new URL(path, collectorUrl);
+    const url = new URL(collectorUrl.replace(/\/$/, '') + path);
     const allowed = section === 'voice' ? ['environment', 'since', 'until'] :
       section === 'errors' ? ['sessionId', 'limit', 'offset'] : [];
     for (const key of allowed) if (query[key] != null && query[key] !== '') url.searchParams.set(key, query[key]);

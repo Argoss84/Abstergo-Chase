@@ -28,14 +28,14 @@ export async function verifyPassword(password, storedHash) {
   return timingSafeEqual(key, Buffer.from(parts[2], 'hex'));
 }
 
-function serviceUrl(value, production, label) {
+function serviceUrl(value, production, label, allowPath = false) {
   if (!value) return null;
   const url = new URL(value);
-  if (url.username || url.password || url.search || url.hash || url.pathname !== '/' ||
+  if (url.username || url.password || url.search || url.hash || (!allowPath && url.pathname !== '/') ||
       !['https:', 'http:'].includes(url.protocol) || (production && url.protocol !== 'https:')) {
     throw new Error('Configuration administrateur invalide pour ' + label);
   }
-  return url.origin;
+  return allowPath ? url.href.replace(/\/$/, '') : url.origin;
 }
 
 export function adminConfig(values = process.env) {
@@ -52,11 +52,12 @@ export function adminConfig(values = process.env) {
   }
   return {
     enabled, production, username, passwordHash, origin,
+    basePath: values.APP_BASE_PATH ?? '',
     credentialsHash: digest(username + '\0' + passwordHash),
     signalingUrl: serviceUrl(values.ADMIN_SIGNALING_URL, production, 'ADMIN_SIGNALING_URL'),
     signalingToken: values.SIGNALING_ADMIN_TOKEN ?? '',
     socketPath: values.SOCKET_IO_PATH ?? '/socket.io',
-    collectorUrl: serviceUrl(values.ADMIN_DIAGNOSTICS_URL, production, 'ADMIN_DIAGNOSTICS_URL'),
+    collectorUrl: serviceUrl(values.ADMIN_DIAGNOSTICS_URL, production, 'ADMIN_DIAGNOSTICS_URL', true),
     collectorToken: values.ERROR_ADMIN_TOKEN ?? '',
   };
 }
@@ -68,6 +69,6 @@ export function readSessionToken(req) {
   return /^[a-f0-9]{64}$/.test(token ?? '') ? token : null;
 }
 
-export function cookieOptions(production) {
-  return { httpOnly: true, secure: production, sameSite: 'strict', path: '/admin' };
+export function cookieOptions(production, basePath = '') {
+  return { httpOnly: true, secure: production, sameSite: 'strict', path: basePath + '/admin' };
 }

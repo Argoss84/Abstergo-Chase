@@ -16,6 +16,14 @@ import { createAdminRouter } from './modules/admin/routes.js';
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', env.trustProxy);
+// Passenger can preserve the application's mount path in the forwarded URL.
+const basePath = (process.env.APP_BASE_PATH ?? '').replace(/\/$/, '');
+app.use((req, _res, next) => {
+  if (basePath && (req.url === basePath || req.url.startsWith(basePath + '/') || req.url.startsWith(basePath + '?'))) {
+    req.url = req.url.slice(basePath.length) || '/';
+  }
+  next();
+});
 app.use((req, res, next) => {
   req.traceId = randomUUID();
   res.set({ 'Cache-Control': 'no-store', 'X-Request-Id': req.traceId });

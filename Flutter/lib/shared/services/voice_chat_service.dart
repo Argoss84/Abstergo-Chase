@@ -164,7 +164,13 @@ class VoiceChatService {
       for (final entry in earlySignals) {
         await handleSignal(fromId: entry.peerId, signal: entry.signal);
       }
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : voice_chat_service.enable',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'voice_chat_service.enable',
+      );
       if (_disposed || generation != _generation) return;
       // Never crash gameplay/lobby because of voice stack failures.
       _enabled = false;
@@ -210,7 +216,13 @@ class VoiceChatService {
     _localStreamInitFuture = future;
     try {
       return await future;
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : voice_chat_service._ensureLocalStream',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'voice_chat_service._ensureLocalStream',
+      );
       _lastLocalStreamFailureAt = DateTime.now();
       rethrow;
     } finally {
@@ -248,13 +260,25 @@ class VoiceChatService {
     for (final track in tracks) {
       try {
         await track.stop();
-      } catch (_) {
+      } catch (caughtError, caughtStackTrace) {
+        AppLogger.error(
+          'Erreur interceptée : voice_chat_service._disposeLocalStream',
+          error: caughtError,
+          stackTrace: caughtStackTrace,
+          source: 'voice_chat_service._disposeLocalStream',
+        );
         // Continue releasing the remaining native resources.
       }
     }
     try {
       await stream.dispose();
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : voice_chat_service._disposeLocalStream',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'voice_chat_service._disposeLocalStream',
+      );
       // A native stream can already be closed when the app leaves the page.
     }
   }
@@ -375,6 +399,7 @@ class VoiceChatService {
       'Erreur de connexion au vocal',
       error: error,
       stackTrace: stackTrace,
+      source: 'voice_chat_service.negotiation',
     );
   }
 
@@ -401,7 +426,16 @@ class VoiceChatService {
     for (final channel in _metaChannels.values) {
       if (channel.state == RTCDataChannelState.RTCDataChannelOpen) {
         unawaited(
-          channel.send(RTCDataChannelMessage(payload)).catchError((Object _) {
+          channel.send(RTCDataChannelMessage(payload)).catchError((
+            Object caughtError,
+            StackTrace caughtStackTrace,
+          ) {
+            AppLogger.error(
+              'Erreur interceptée : voice_chat_service.broadcastVoiceActivity',
+              error: caughtError,
+              stackTrace: caughtStackTrace,
+              source: 'voice_chat_service.broadcastVoiceActivity',
+            );
             // A channel can close between its state check and the native send.
           }),
         );
@@ -511,7 +545,19 @@ class VoiceChatService {
     };
     pc.onDataChannel = (channel) {
       if (_disposed || generation != _generation || _peers[peerId] != pc) {
-        unawaited(channel.close().catchError((Object _) {}));
+        unawaited(
+          channel.close().catchError((
+            Object caughtError,
+            StackTrace caughtStackTrace,
+          ) {
+            AppLogger.error(
+              'Erreur interceptée : voice_chat_service._createPeer',
+              error: caughtError,
+              stackTrace: caughtStackTrace,
+              source: 'voice_chat_service._createPeer',
+            );
+          }),
+        );
         return;
       }
       _bindMetaChannel(peerId, channel);
@@ -530,7 +576,19 @@ class VoiceChatService {
 
   void _bindMetaChannel(String peerId, RTCDataChannel channel) {
     if (_disposed || !_enabled) {
-      unawaited(channel.close().catchError((Object _) {}));
+      unawaited(
+        channel.close().catchError((
+          Object caughtError,
+          StackTrace caughtStackTrace,
+        ) {
+          AppLogger.error(
+            'Erreur interceptée : voice_chat_service._bindMetaChannel',
+            error: caughtError,
+            stackTrace: caughtStackTrace,
+            source: 'voice_chat_service._bindMetaChannel',
+          );
+        }),
+      );
       return;
     }
     _metaChannels[peerId] = channel;
@@ -542,7 +600,13 @@ class VoiceChatService {
         if (decoded['type']?.toString() != 'voice-activity') return;
         final active = decoded['active'] == true;
         _onVoiceActivity?.call(peerId, active);
-      } catch (_) {
+      } catch (caughtError, caughtStackTrace) {
+        AppLogger.error(
+          'Erreur interceptée : voice_chat_service._bindMetaChannel',
+          error: caughtError,
+          stackTrace: caughtStackTrace,
+          source: 'voice_chat_service._bindMetaChannel',
+        );
         return;
       }
     };
@@ -563,17 +627,35 @@ class VoiceChatService {
     _remoteDescriptionSet.remove(peerId);
     try {
       await channel?.close();
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : voice_chat_service._disposePeer',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'voice_chat_service._disposePeer',
+      );
       // Closing one channel must not prevent other peers from being released.
     }
     try {
       await pc?.close();
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : voice_chat_service._disposePeer',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'voice_chat_service._disposePeer',
+      );
       // The peer may have closed after a network interruption.
     } finally {
       try {
         await pc?.dispose();
-      } catch (_) {
+      } catch (caughtError, caughtStackTrace) {
+        AppLogger.error(
+          'Erreur interceptée : voice_chat_service._disposePeer',
+          error: caughtError,
+          stackTrace: caughtStackTrace,
+          source: 'voice_chat_service._disposePeer',
+        );
         // Native disposal remains best-effort.
       }
     }

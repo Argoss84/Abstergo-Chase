@@ -1,10 +1,17 @@
 import 'package:broken_veil_protocol/app/providers.dart';
+import 'package:broken_veil_protocol/features/auth/presentation/account_access_page.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
+import 'package:broken_veil_protocol/shared/widgets/privacy_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:broken_veil_protocol/features/diagnostics/presentation/error_journal_page.dart';
+import 'package:go_router/go_router.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.initialUsername = '', this.message});
+
+  final String initialUsername;
+  final String? message;
 
   static const String routePath = '/login';
   static const String routeName = 'login';
@@ -19,6 +26,33 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _isSubmittingLocal = false;
   bool _hidePassword = true;
   String? _lastShownAuthError;
+
+  @override
+  void initState() {
+    super.initState();
+    _usernameController.text = widget.initialUsername;
+  }
+
+  @override
+  void didUpdateWidget(covariant LoginPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialUsername != oldWidget.initialUsername) {
+      _usernameController.text = widget.initialUsername;
+    }
+  }
+
+  void _openAccess(String path, {bool confirmation = false}) {
+    ref.read(authControllerProvider).clearError();
+    context.push(
+      Uri(
+        path: path,
+        queryParameters: {
+          'username': _usernameController.text.trim(),
+          if (confirmation) 'confirmation': 'true',
+        },
+      ).toString(),
+    );
+  }
 
   void _showInfo(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -95,6 +129,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         return;
       }
       await auth.signIn(username: username, password: password);
+      if (mounted && auth.usernameAwaitingConfirmation != null) {
+        _openAccess(AccountAccessPage.registerPath, confirmation: true);
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -129,7 +166,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _lastShownAuthError = auth.error;
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Connexion')),
+      appBar: AppBar(
+        title: const Text('Connexion'),
+        actions: [
+          IconButton(
+            onPressed: () => context.push(ErrorJournalPage.routePath),
+            icon: const Icon(Icons.bug_report_outlined),
+            tooltip: 'Journal des erreurs',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -154,6 +200,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               icon: Icons.shield_outlined,
                             ),
                             const SizedBox(height: 24),
+                            if (widget.message != null) ...[
+                              AppNotice(message: widget.message!),
+                              const SizedBox(height: 16),
+                            ],
                             TextField(
                               controller: _usernameController,
                               enabled: !isSubmitting,
@@ -161,7 +211,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               autofillHints: const [AutofillHints.username],
                               autocorrect: false,
                               decoration: const InputDecoration(
-                                labelText: 'Utilisateur',
+                                labelText: 'Nom de joueur ou e-mail',
                                 prefixIcon: Icon(Icons.person_outline),
                               ),
                             ),
@@ -203,6 +253,34 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               onPressed: isSubmitting ? null : _submitLogin,
                               child: const Text('Se connecter'),
                             ),
+                            TextButton(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => _openAccess(
+                                      AccountAccessPage.resetPath,
+                                    ),
+                              child: const Text('Mot de passe oublié ?'),
+                            ),
+                            const Divider(),
+                            OutlinedButton.icon(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => _openAccess(
+                                      AccountAccessPage.registerPath,
+                                    ),
+                              icon: const Icon(Icons.person_add_alt),
+                              label: const Text('Créer un compte'),
+                            ),
+                            TextButton(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => _openAccess(
+                                      AccountAccessPage.registerPath,
+                                      confirmation: true,
+                                    ),
+                              child: const Text('Confirmer mon adresse e-mail'),
+                            ),
+                            const PrivacyLinks(),
                           ],
                         ),
                       ),

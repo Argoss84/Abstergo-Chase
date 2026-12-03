@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'package:broken_veil_protocol/features/account/presentation/account_page.dart';
 import 'dart:async';
@@ -39,7 +40,9 @@ class JoinLobbyPage extends ConsumerStatefulWidget {
 
 class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
   late final TextEditingController _codeController;
-  final AccountApiService _accountApiService = AccountApiService();
+  late final AccountApiService _accountApiService = ref.read(
+    accountApiServiceProvider,
+  );
   final PlayerSessionStore _playerSessionStore = PlayerSessionStore();
   final SocketEnvironmentService _socketEnvironmentService =
       SocketEnvironmentService();
@@ -98,11 +101,13 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
   Future<void> _refreshAccountUsernameFromApi(
     CognitoAuthController auth,
   ) async {
+    if (!_accountApiService.isConfigured) return;
     try {
       final token = await auth.getAccessToken();
       if (!mounted || token == null || token.isEmpty) {
         return;
       }
+      await _accountApiService.syncUser(token, username: auth.username);
       if (!mounted) return;
       final profile = await _accountApiService.getMyProfile(token);
       if (!mounted) return;
@@ -116,7 +121,13 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
         return;
       }
       setState(() {});
-    } catch (error) {
+    } catch (error, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : join_lobby_page._refreshAccountUsernameFromApi',
+        error: error,
+        stackTrace: caughtStackTrace,
+        source: 'join_lobby_page._refreshAccountUsernameFromApi',
+      );
       if (mounted && error is SessionInvalidatedException) {
         await ref
             .read(authControllerProvider)
@@ -136,11 +147,11 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
       return;
     }
     if (code.isEmpty) {
-      _showError('Veuillez entrer un code de partie');
+      _showError('Veuillez entrer un code du salon');
       return;
     }
     if (code.length != 6) {
-      _showError('Le code de partie doit contenir exactement 6 caractères');
+      _showError('Le code du salon doit contenir exactement 6 caractères');
       return;
     }
 
@@ -191,11 +202,23 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
       } else {
         context.go('${LobbyPage.routePath}?code=$code', extra: bootstrap);
       }
-    } on TimeoutException {
+    } on TimeoutException catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : join_lobby_page._joinLobby',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'join_lobby_page._joinLobby',
+      );
       if (mounted) {
         _showError('Le serveur ne répond pas. Réessayez dans un instant.');
       }
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : join_lobby_page._joinLobby',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'join_lobby_page._joinLobby',
+      );
       if (mounted) {
         _showError(
           'Connexion impossible. Vérifiez votre connexion et réessayez.',
@@ -264,7 +287,7 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
-                        'Scannez le QR code de la partie',
+                        'Scannez le QR code du salon',
                         style: TextStyle(color: Colors.white),
                       ),
                     ),
@@ -325,7 +348,13 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
           return code;
         }
       }
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : join_lobby_page._extractLobbyCodeFromQr',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'join_lobby_page._extractLobbyCodeFromQr',
+      );
       // Keep silent and return null.
     }
     return null;
@@ -354,7 +383,7 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
             const AppSectionHeading(
               title: 'Retrouvez votre équipe',
               subtitle:
-                  'Le code à six caractères est affiché dans le lobby de la partie.',
+                  'Le code à six caractères est affiché dans le salon de la partie.',
               icon: Icons.groups_outlined,
             ),
             const SizedBox(height: 24),
@@ -395,7 +424,7 @@ class _JoinLobbyPageState extends ConsumerState<JoinLobbyPage> {
                 fontWeight: FontWeight.w700,
               ),
               decoration: const InputDecoration(
-                labelText: 'Code de la partie',
+                labelText: 'Code du salon',
                 hintText: 'ABC123',
                 helperText: '6 caractères',
                 prefixIcon: Icon(Icons.tag),

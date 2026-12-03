@@ -8,7 +8,6 @@
     "start": "node app.cjs",
     "dev": "node --watch app.cjs",
     "migrate": "node src/migrate.js",
-    "retention": "node src/retention.js",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

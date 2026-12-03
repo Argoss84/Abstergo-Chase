@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'dart:async';
 
 import 'package:broken_veil_protocol/features/create_lobby/data/create_lobby_service.dart';
@@ -142,11 +143,23 @@ class CreateLobbyController extends ChangeNotifier {
       streets = <List<GeoPoint>>[];
       outerStreetContour = <GeoPoint>[];
       streetsLoadError = null;
-    } on TimeoutException {
+    } on TimeoutException catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : create_lobby_controller.loadCurrentPosition',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'create_lobby_controller.loadCurrentPosition',
+      );
       if (_disposed) return;
       lastError =
           'Aucune position GPS reçue. Vérifiez la localisation et réessayez.';
-    } catch (error) {
+    } catch (error, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : create_lobby_controller.loadCurrentPosition',
+        error: error,
+        stackTrace: caughtStackTrace,
+        source: 'create_lobby_controller.loadCurrentPosition',
+      );
       if (_disposed) return;
       lastError = error.toString();
     } finally {
@@ -253,7 +266,13 @@ class CreateLobbyController extends ChangeNotifier {
       objectivesGenerated = hasCompleteMapConfiguration;
       isManualPlacement = false;
       lastError = null;
-    } catch (error) {
+    } catch (error, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : create_lobby_controller.generateObjectives',
+        error: error,
+        stackTrace: caughtStackTrace,
+        source: 'create_lobby_controller.generateObjectives',
+      );
       objectivesGenerated = false;
       lastError = error.toString();
     }
@@ -300,7 +319,13 @@ class CreateLobbyController extends ChangeNotifier {
       if (_disposed || requestId != _streetRequestId) return;
       streets = fetched;
       outerStreetContour = contour;
-    } catch (error) {
+    } catch (error, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : create_lobby_controller.fetchStreets',
+        error: error,
+        stackTrace: caughtStackTrace,
+        source: 'create_lobby_controller.fetchStreets',
+      );
       if (_disposed || requestId != _streetRequestId) return;
       streetsLoadError = error.toString();
       outerStreetContour = <GeoPoint>[];
@@ -381,7 +406,13 @@ class CreateLobbyController extends ChangeNotifier {
       if (_disposed) return;
       createdLobbySession = session;
       createdLobbyCode = session.code;
-    } catch (error) {
+    } catch (error, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : create_lobby_controller.createLobby',
+        error: error,
+        stackTrace: caughtStackTrace,
+        source: 'create_lobby_controller.createLobby',
+      );
       if (_disposed) return;
       lastError = error.toString();
     } finally {

@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_chat_sheet.dart';
 import 'package:broken_veil_protocol/app/providers.dart';
@@ -66,7 +67,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
       _initializeFromCode(widget.initialCode!);
     } else {
       _initialPlayerPositionResolved = true;
-      _controller.error = 'Code lobby manquant.';
+      _controller.error = 'Code du salon manquant.';
       _controller.isLoading = false;
     }
   }
@@ -78,7 +79,13 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
         const Duration(seconds: 8),
         onTimeout: () => null,
       );
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : lobby_page._resolveInitialPlayerPosition',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'lobby_page._resolveInitialPlayerPosition',
+      );
       position = null;
     }
     if (!mounted) return;
@@ -203,7 +210,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
         if (_shouldRedirectToJoinOnInitialError(bootstrap)) {
           _didRouteBackToJoinOnError = true;
           final code = (bootstrap?.code ?? '').trim().toUpperCase();
-          final message = _controller.error ?? 'Lobby indisponible.';
+          final message = _controller.error ?? 'Salon indisponible.';
           final route = Uri(
             path: JoinLobbyPage.routePath,
             queryParameters: <String, String>{'code': code, 'error': message},
@@ -218,7 +225,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
         }
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Lobby'),
+            title: const Text('Salon'),
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(36),
               child: Padding(
@@ -449,7 +456,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Code de la partie', textAlign: TextAlign.center),
+        const Text('Code du salon', textAlign: TextAlign.center),
         const SizedBox(height: 8),
         SelectableText(
           code,
@@ -634,7 +641,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => AppChatSheet(
-        title: 'Chat du lobby',
+        title: 'Chat du salon',
         animation: _controller,
         controller: _chatController,
         compactAuthor: false,
@@ -672,7 +679,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
             padding: const EdgeInsets.all(16),
             children: [
               const Text(
-                'Informations du lobby',
+                'Informations du salon',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 14),
@@ -683,7 +690,7 @@ class _LobbyPageState extends ConsumerState<LobbyPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Code de la partie',
+                        'Code du salon',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 8),

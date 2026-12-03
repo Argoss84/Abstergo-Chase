@@ -36,12 +36,12 @@ async function fixture(t, { config = baseConfig, services: overrides = {}, sessi
   };
   const app = express();
   app.set('trust proxy', 1);
-  app.use('/admin', createAdminRouter({ config, repository, services }));
+  app.use((config.basePath ?? '') + '/admin', createAdminRouter({ config, repository, services }));
   app.use((error, _req, res, _next) => res.status(error.status ?? 500).json({ error: error.message }));
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }));
-  const url = 'http://127.0.0.1:' + server.address().port + '/admin';
+  const url = 'http://127.0.0.1:' + server.address().port + (config.basePath ?? '') + '/admin';
   const request = (path, options = {}) => fetch(url + path, {
     ...options, headers: { Origin: config.origin, 'Content-Type': 'application/json', ...options.headers },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -186,4 +186,26 @@ test('unconfigured console fails closed without affecting the public login page'
   const { request } = await fixture(t, { config: adminConfig({}) });
   assert.equal((await request('/')).status, 200);
   assert.equal((await request('/api/session')).status, 503);
+});
+
+
+test('Passenger mount keeps relative assets, canonical path and administrator cookie', async (t) => {
+  const config = adminConfig({ ADMIN_USERNAME: 'operator', ADMIN_PASSWORD_HASH: passwordHash,
+    ADMIN_ORIGIN: 'http://admin.example.test', APP_BASE_PATH: '/player-api',
+    ADMIN_DIAGNOSTICS_URL: 'https://brokenveilprotocol.fr/error-api' });
+  const target = await fixture(t, { config });
+  const redirect = await target.request('', { redirect: 'manual' });
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.headers.get('location'), '/player-api/admin/');
+  const page = await target.request('/');
+  assert.match(await page.text(), /src="\.\/assets\/app.js"/);
+  const account = await target.login();
+  assert.match(account.response.headers.get('set-cookie'), /Path=\/player-api\/admin/);
+  const { AdminServices } = await import('../src/modules/admin/services.js');
+  let requested;
+  const services = new AdminServices({ ...config, collectorToken: 'test-token' }, async (url) => {
+    requested = url.toString(); return Response.json({ events: [] });
+  });
+  await services.diagnostics('server');
+  assert.equal(requested, 'https://brokenveilprotocol.fr/error-api/api/diagnostics/server');
 });

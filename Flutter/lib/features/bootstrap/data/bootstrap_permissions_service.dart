@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -59,7 +60,9 @@ class DeviceBootstrapPermissionsService implements BootstrapPermissionsService {
     }
     if (locationReady == _PermissionCheck.granted &&
         microphoneReady == _PermissionCheck.granted) {
-      return const BootstrapPermissionsResult(BootstrapPermissionsStatus.granted);
+      return const BootstrapPermissionsResult(
+        BootstrapPermissionsStatus.granted,
+      );
     }
     return const BootstrapPermissionsResult(BootstrapPermissionsStatus.denied);
   }
@@ -98,9 +101,24 @@ class DeviceBootstrapPermissionsService implements BootstrapPermissionsService {
               permission == LocationPermission.whileInUse
           ? _PermissionCheck.granted
           : _PermissionCheck.denied;
-    } on LocationServiceDisabledException {
+    } on LocationServiceDisabledException catch (
+      caughtError,
+      caughtStackTrace
+    ) {
+      AppLogger.error(
+        'Erreur interceptée : bootstrap_permissions_service._ensureLocationPermission',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'bootstrap_permissions_service._ensureLocationPermission',
+      );
       return _PermissionCheck.locationServiceDisabled;
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : bootstrap_permissions_service._ensureLocationPermission',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'bootstrap_permissions_service._ensureLocationPermission',
+      );
       return _PermissionCheck.error;
     }
   }
@@ -113,7 +131,13 @@ class DeviceBootstrapPermissionsService implements BootstrapPermissionsService {
         'video': false,
       });
       return _PermissionCheck.granted;
-    } catch (error) {
+    } catch (error, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : bootstrap_permissions_service._ensureMicrophonePermission',
+        error: error,
+        stackTrace: caughtStackTrace,
+        source: 'bootstrap_permissions_service._ensureMicrophonePermission',
+      );
       return _microphonePermissionCheckFromError(error);
     } finally {
       final tracks = stream?.getTracks() ?? const <MediaStreamTrack>[];

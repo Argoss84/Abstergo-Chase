@@ -1,4 +1,6 @@
 import 'package:broken_veil_protocol/features/create_lobby/domain/create_lobby_form_data.dart';
+import 'package:broken_veil_protocol/features/create_lobby/presentation/widgets/lobby_presets_sheet.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'dart:async';
 
 import 'package:broken_veil_protocol/app/providers.dart';
@@ -14,7 +16,6 @@ import 'package:broken_veil_protocol/features/lobby/domain/lobby_models.dart';
 import 'package:broken_veil_protocol/features/lobby/presentation/lobby_page.dart';
 import 'package:broken_veil_protocol/shared/services/socket_environment_service.dart';
 import 'package:flutter/material.dart';
-import 'package:broken_veil_protocol/features/create_lobby/presentation/widgets/lobby_presets_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,7 +33,9 @@ class CreateLobbyPage extends ConsumerStatefulWidget {
 
 class _CreateLobbyPageState extends ConsumerState<CreateLobbyPage> {
   late final CreateLobbyController _controller;
-  final AccountApiService _accountApiService = AccountApiService();
+  late final AccountApiService _accountApiService = ref.read(
+    accountApiServiceProvider,
+  );
   final PlayerSessionStore _playerSessionStore = PlayerSessionStore();
   final SocketEnvironmentService _socketEnvironmentService =
       SocketEnvironmentService();
@@ -99,6 +102,11 @@ class _CreateLobbyPageState extends ConsumerState<CreateLobbyPage> {
     CognitoAuthController auth,
   ) async {
     try {
+      // Game identity is available from Cognito before the profile API exists.
+      final cognitoSub = await auth.getCurrentUserSub();
+      if (!mounted) return;
+      _controller.cognitoSub = cognitoSub;
+      if (!_accountApiService.isConfigured) return;
       final token = await auth.getAccessToken();
       if (!mounted || token == null || token.isEmpty) {
         return;
@@ -107,14 +115,17 @@ class _CreateLobbyPageState extends ConsumerState<CreateLobbyPage> {
       final profile = await _accountApiService.getMyProfile(token);
       if (!mounted) return;
       final username = profile.username?.trim() ?? auth.username?.trim() ?? '';
-      final cognitoSub = await auth.getCurrentUserSub();
-      if (!mounted) return;
-      _controller.cognitoSub = cognitoSub;
       if (username.isNotEmpty) {
         _controller.setDisplayName(username);
       }
       _controller.lastError = null;
-    } catch (error) {
+    } catch (error, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : create_lobby_page._refreshAccountUsernameFromApi',
+        error: error,
+        stackTrace: caughtStackTrace,
+        source: 'create_lobby_page._refreshAccountUsernameFromApi',
+      );
       if (mounted && error is SessionInvalidatedException) {
         await ref
             .read(authControllerProvider)
@@ -470,7 +481,7 @@ class _CreateLobbyPageState extends ConsumerState<CreateLobbyPage> {
                       ),
                       _ruleStat(
                         Icons.bolt_outlined,
-                        'Durée du hack',
+                        'Durée du piratage',
                         _hackLabel(form.hackDurationMs),
                       ),
                     ];
@@ -698,7 +709,7 @@ class _CreateLobbyPageState extends ConsumerState<CreateLobbyPage> {
         const AppSectionHeading(
           title: 'Tout est prêt ?',
           subtitle:
-              'Vérifiez la configuration. La création ouvrira le lobby pour inviter votre équipe.',
+              'Vérifiez la configuration. La création ouvrira le salon pour inviter votre équipe.',
         ),
         const SizedBox(height: 20),
         Card(

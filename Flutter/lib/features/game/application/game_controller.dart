@@ -294,7 +294,13 @@ class GameController extends ChangeNotifier {
       notifyListeners();
       // Microphone and TURN initialization must not hold the game loading UI.
       unawaited(_syncVoiceState());
-    } catch (e) {
+    } catch (e, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : game_controller.initialize',
+        error: e,
+        stackTrace: caughtStackTrace,
+        source: 'game_controller.initialize',
+      );
       if (_disposed) return;
       error = e.toString();
       connectionStatus = 'error';
@@ -373,6 +379,7 @@ class GameController extends ChangeNotifier {
               'Suivi GPS interrompu',
               error: error,
               stackTrace: stackTrace,
+              source: 'game.location.stream',
             );
             hasRealtimePosition = false;
             _positionSub?.cancel();
@@ -394,6 +401,7 @@ class GameController extends ChangeNotifier {
         'Suivi GPS indisponible',
         error: error,
         stackTrace: stackTrace,
+        source: 'game.location.start',
       );
     }
   }
@@ -468,6 +476,7 @@ class GameController extends ChangeNotifier {
         'Erreur interceptée : game_controller._readDevicePosition',
         error: caughtError,
         stackTrace: caughtStackTrace,
+        source: 'game_controller._readDevicePosition',
       );
       _syncSelfMarkerFromMyPosition();
       notifyListeners();
@@ -939,6 +948,11 @@ class GameController extends ChangeNotifier {
         notifyListeners();
         return;
       case 'socket:connect_error':
+        AppLogger.error(
+          'Connexion au serveur de jeu impossible',
+          error: payload,
+          source: 'game.socket.connect_error',
+        );
         if (_socketService.isConnected) {
           return;
         }
@@ -1151,11 +1165,12 @@ class GameController extends ChangeNotifier {
       case 'game:error':
       case 'game:action-rejected':
         _joinInFlight = false;
-        final msg = signalingErrorMessage(payload, fallback: 'Erreur game');
+        final msg = signalingErrorMessage(payload, fallback: 'Erreur de partie');
+        AppLogger.error(msg, source: 'game.signaling.$type');
         if (isTransientVoiceSignalingError(msg)) {
           return;
         }
-        error = msg;
+        error = signalingErrorForDisplay(msg);
         connectionStatus = _hasJoinedGame ? 'connected' : 'error';
         notifyListeners();
         return;
@@ -2293,7 +2308,13 @@ class GameController extends ChangeNotifier {
       if (_disposed) return;
       await _voiceChatService.enable(selfId: me, peerIds: peers);
       hasVoiceError = !_voiceChatService.isEnabled;
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : game_controller._syncVoiceStateOnce',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'game_controller._syncVoiceStateOnce',
+      );
       hasVoiceError = true;
       await _voiceChatService.disable();
     } finally {
@@ -2489,7 +2510,13 @@ class GameController extends ChangeNotifier {
     final dynamic decoded;
     try {
       decoded = jsonDecode(rawPayload);
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : game_controller.triggerAgentCaptureFromQr',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'game_controller.triggerAgentCaptureFromQr',
+      );
       return 'QR invalide.';
     }
     if (decoded is! Map) return 'QR invalide.';

@@ -1,6 +1,7 @@
-import 'dart:async';
-
 import 'package:broken_veil_protocol/shared/services/signaling_session.dart';
+import 'dart:async';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
+
 import 'package:broken_veil_protocol/shared/services/signaling_wake_service.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
@@ -57,6 +58,13 @@ class CreateLobbyService {
             .build(),
       );
       _socket = socket;
+      socket.on('connect_error', (error) {
+        AppLogger.error(
+          'Connexion au serveur impossible',
+          error: error,
+          source: 'create_lobby.socket.connect_error',
+        );
+      });
       _connectedOrigin = origin;
       _connectedPath = socketPath;
     }
@@ -148,7 +156,7 @@ class CreateLobbyService {
         }
       }
       if (type == 'lobby:error') {
-        completeWithError(Exception(payload?.toString() ?? 'Lobby error'));
+        completeWithError(Exception(payload?.toString() ?? 'Erreur du salon'));
       }
     }
 

@@ -334,6 +334,8 @@ class _PlayerPlatformPageState extends ConsumerState<PlayerPlatformPage> {
                         'Manches hébergées par jour · ${billing.status!['daily_round_limit']}',
                       ),
                     ),
+                  if (billing.status != null && !billing.isConfigured)
+                    const ListTile(title: Text('Aucun abonnement n’est proposé pour le moment.')),
                   if (billing.error != null)
                     ListTile(title: Text(billing.error!)),
                   if (billing.product != null && !billing.adFree)
@@ -343,7 +345,7 @@ class _PlayerPlatformPageState extends ConsumerState<PlayerPlatformPage> {
                         'Voir l’abonnement · ${billing.product!.price}',
                       ),
                     ),
-                  if (billing.supportsPurchases)
+                  if (billing.isConfigured && billing.supportsPurchases)
                     OutlinedButton(
                       onPressed: billing.busy ? null : billing.restore,
                       child: const Text('Restaurer mes achats'),

@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -64,24 +65,24 @@ class LobbyController extends ChangeNotifier {
   static const Duration _resyncHeartbeatInterval = Duration(seconds: 8);
 
   static const List<String> _objectiveNamePool = <String>[
-    'Serveur de donnees',
-    'Cache secret',
+    'Serveur de données',
+    'Cachette secrète',
     'Base de repli',
     'Point de contact',
     'Relais de communication',
-    'Coffre-fort numerique',
-    'Zone d\'extraction',
+    'Coffre-fort numérique',
+    'Zone d’extraction',
     'Poste de commande',
     'Antenne relais',
-    'Bunker cache',
-    'Centre de controle',
-    'Depot securise',
+    'Bunker caché',
+    'Centre de contrôle',
+    'Dépôt sécurisé',
     'Point de rendez-vous',
-    'Station d\'ecoute',
+    'Station d’écoute',
     'Archive confidentielle',
     'Terminal de liaison',
     'Refuge temporaire',
-    'Noeud de reseau',
+    'Nœud de réseau',
     'Salle des serveurs',
     'Point de chute',
   ];
@@ -117,9 +118,15 @@ class LobbyController extends ChangeNotifier {
       _syncVoiceState();
       _startVoiceActivityGcTimer();
       _startResyncHeartbeat();
-    } catch (e) {
+    } catch (e, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : lobby_controller.initialize',
+        error: e,
+        stackTrace: caughtStackTrace,
+        source: 'lobby_controller.initialize',
+      );
       if (_disposed) return;
-      error = e.toString();
+      error = signalingErrorForDisplay(e.toString());
       connectionStatus = 'error';
       isLoading = false;
       notifyListeners();
@@ -293,31 +300,31 @@ class LobbyController extends ChangeNotifier {
         notifyListeners();
         return;
       case 'lobby:action-rejected':
-        if (payload is Map) {
-          error =
-              payload['reason']?.toString() ?? 'Action refusee par le serveur.';
-        } else {
-          error = 'Action refusee par le serveur.';
-        }
+        error = signalingErrorForDisplay(
+          payload is Map
+              ? payload['reason']?.toString() ?? 'Action refusée par le serveur.'
+              : 'Action refusée par le serveur.',
+        );
         notifyListeners();
         return;
       case 'game:error':
         final message = signalingErrorMessage(
           payload,
-          fallback: 'Erreur de creation de partie.',
+          fallback: 'Erreur de création de partie.',
         );
         if (isTransientVoiceSignalingError(message)) {
           return;
         }
-        error = message;
+        error = signalingErrorForDisplay(message);
         notifyListeners();
         return;
       case 'lobby:closed':
       case 'lobby:error':
         final message = signalingErrorMessage(
           payload,
-          fallback: 'Lobby indisponible.',
+          fallback: 'Salon indisponible.',
         );
+        AppLogger.error(message, source: 'lobby.signaling.$type');
         if (isTransientVoiceSignalingError(message)) {
           return;
         }
@@ -330,12 +337,12 @@ class LobbyController extends ChangeNotifier {
         }
         if (_isRecoveringSession) {
           // During resume recovery, avoid forcing a false fallback route.
-          error = message;
+          error = signalingErrorForDisplay(message);
           connectionStatus = 'connecting';
           notifyListeners();
           return;
         }
-        error = message;
+        error = signalingErrorForDisplay(message);
         shouldOpenGameForCode =
             type == 'lobby:error' && _isLobbyNotFoundMessage(message);
         connectionStatus = 'error';
@@ -424,7 +431,13 @@ class LobbyController extends ChangeNotifier {
       await _syncVoiceState();
       if (_disposed) return;
       _startResyncHeartbeat();
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : lobby_controller.recoverAfterResume',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'lobby_controller.recoverAfterResume',
+      );
       if (_disposed) return;
       connectionStatus = _socketService.isConnected ? 'connected' : 'error';
       notifyListeners();
@@ -491,7 +504,14 @@ class LobbyController extends ChangeNotifier {
     if (code == null || id == null || id.isEmpty) return;
     try {
       await _playerSessionStore.savePlayerIdForCode(code: code, playerId: id);
-    } catch (_) {}
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : lobby_controller._persistPlayerId',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'lobby_controller._persistPlayerId',
+      );
+    }
   }
 
   void _startResyncHeartbeat() {
@@ -679,7 +699,13 @@ class LobbyController extends ChangeNotifier {
       await _voiceChatService.setTransmissionActive(isMicrophoneEnabled);
       if (_disposed) return;
       await _voiceChatService.enable(selfId: me, peerIds: peerIds);
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : lobby_controller._syncVoiceStateOnce',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'lobby_controller._syncVoiceStateOnce',
+      );
       isVoiceChatEnabled = false;
       await _voiceChatService.disable();
     }

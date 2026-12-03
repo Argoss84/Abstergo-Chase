@@ -396,7 +396,7 @@ void main() {
           'Durée',
           'Objectifs',
           'Rayon du terrain',
-          'Durée du hack',
+          'Durée du piratage',
         ];
         final labelX = tester.getTopLeft(find.text(labels.first)).dx;
         for (final label in labels) {
@@ -408,11 +408,11 @@ void main() {
         await tester.tap(find.text('Modifier les paramètres'));
         await tester.pumpAndSettle();
         await _capture(tester, 'create-details-small-$theme');
-        await tester.ensureVisible(find.text('Rôles et capture'));
+        await tester.ensureVisible(find.text('Piratage et capture'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Rôles et capture'));
+        await tester.tap(find.text('Piratage et capture'));
         await tester.pumpAndSettle();
-        final hack = find.widgetWithText(TextFormField, 'Durée du hack');
+        final hack = find.widgetWithText(TextFormField, 'Durée du piratage');
         await tester.ensureVisible(hack);
         await tester.pumpAndSettle();
         await tester.enterText(hack, '1,25');
@@ -480,7 +480,7 @@ void main() {
       expect(find.text('Serveur de jeu'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _capture(tester, 'settings-small-$theme');
-      await tester.ensureVisible(find.text('Vocal'));
+      await tester.scrollUntilVisible(find.text('Vocal'), 200);
       await tester.tap(find.text('Vocal'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
