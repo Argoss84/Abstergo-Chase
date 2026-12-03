@@ -28,7 +28,7 @@ resource "aws_ecs_task_definition" "this" {
         { name = "BDD_URL", value = var.player_platform_url },
         { name = "REQUIRE_PLAYER_PLATFORM", value = "true" },
         { name = "SIGNALING_PERSISTENCE_SCOPE", value = var.player_platform_scope },
-        { name = "DIAGNOSTICS_SERVER_URL", value = "https://brokenveilprotocol.fr/error-api/api/diagnostics/server" },
+        { name = "DIAGNOSTICS_SERVER_URL", value = "https://elysium-expertise.com/abstergo-errors/api/diagnostics/server" },
         { name = "MEMORY_ONLY_MODE", value = tostring(var.memory_only_mode) },
         { name = "EMPTY_GAME_TTL_MS", value = tostring(var.empty_game_ttl_ms) },
         { name = "TURN_URLS", value = var.turn_urls },

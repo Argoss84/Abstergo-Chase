@@ -13,5 +13,5 @@ variable "ecr_repository_name" {
 variable "image_tag" {
   description = "ECR image tag to deploy (latest, sha-<commit>, etc)."
   type        = string
-  default     = "latest"
+  default     = "platform-20261203"
 }

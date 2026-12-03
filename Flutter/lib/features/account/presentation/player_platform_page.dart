@@ -218,15 +218,38 @@ class _PlayerPlatformPageState extends ConsumerState<PlayerPlatformPage> {
       ListTile(
         title: Text(_name(player)),
         onTap: () => _profile(player['public_id'].toString()),
-        trailing: IconButton(
-          tooltip: 'Demander en ami',
-          icon: const Icon(Icons.person_add),
-          onPressed: () => _mutate('/social/friends/request', {
-            'public_id': player['public_id'],
-          }),
+        trailing: Wrap(
+          children: [
+            IconButton(
+              tooltip: 'Demander en ami',
+              icon: const Icon(Icons.person_add),
+              onPressed: () => _mutate('/social/friends/request', {
+                'public_id': player['public_id'],
+              }),
+            ),
+            IconButton(
+              tooltip: 'Bloquer',
+              icon: const Icon(Icons.block),
+              onPressed: () =>
+                  _mutate('/social/block', {'public_id': player['public_id']}),
+            ),
+          ],
         ),
       ),
     const SizedBox(height: 12),
+    if (_rows(data['blocked']).isNotEmpty) const Text('Joueurs bloqués'),
+    for (final player in _rows(data['blocked']))
+      ListTile(
+        title: Text(_name(player)),
+        trailing: TextButton(
+          onPressed: () => _mutate(
+            '/social/block/${player['public_id']}',
+            {},
+            method: 'DELETE',
+          ),
+          child: const Text('Débloquer'),
+        ),
+      ),
     const Text('Amis et demandes'),
     for (final friend in _rows(data['friends']))
       ListTile(
@@ -335,7 +358,11 @@ class _PlayerPlatformPageState extends ConsumerState<PlayerPlatformPage> {
                       ),
                     ),
                   if (billing.status != null && !billing.isConfigured)
-                    const ListTile(title: Text('Aucun abonnement n’est proposé pour le moment.')),
+                    const ListTile(
+                      title: Text(
+                        'Aucun abonnement n’est proposé pour le moment.',
+                      ),
+                    ),
                   if (billing.error != null)
                     ListTile(title: Text(billing.error!)),
                   if (billing.product != null && !billing.adFree)

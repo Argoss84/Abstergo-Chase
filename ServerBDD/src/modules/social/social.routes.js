@@ -52,7 +52,12 @@ socialRouter.get('/social/friends', asyncHandler(async (req, res) => {
     "AND f.status IN ('pending', 'accepted') AND u.status = 'active' ORDER BY f.updated_at DESC LIMIT 100",
     [userId, userId, userId, userId]
   );
-  res.json({ friends });
+  const [blocked] = await pool.query(
+    'SELECT ' + publicFields + ' FROM blocked_users b JOIN users u ON u.id = b.blocked_id ' +
+    profileJoins + " WHERE b.blocker_id = ? AND u.status = 'active' ORDER BY b.created_at DESC LIMIT 100",
+    [userId]
+  );
+  res.json({ friends, blocked });
 }));
 
 async function withTarget(auth, publicId, action) {

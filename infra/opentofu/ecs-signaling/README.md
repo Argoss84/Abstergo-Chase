@@ -8,7 +8,7 @@ Le `desired_count` runtime est géré par `hibernate-controller` (`lifecycle.ign
 
 - OpenTofu (`tofu --version`)
 - AWS CLI authentifié (`aws login`, région `eu-west-3`)
-- Image ECR `abstergo/signaling:latest`
+- Image ECR `abstergo/signaling:platform-20261203`
 - VPC / subnet / SG des tâches déjà existants
 
 ## Setup
@@ -48,3 +48,9 @@ Dans la zone DNS o2switch de `brokenveilprotocol.fr`, conserver le CNAME `signal
 ## Nouvelle image
 
 Changer `image_tag` dans `terraform.tfvars`, puis `tofu apply`.
+
+## Plateforme joueurs MySQL
+
+La version `platform-20261203` utilise les tickets de connexion délivrés par `https://brokenveilprotocol.fr/player-api` et persiste les sessions, manches et résultats dans MySQL sur o2switch. Le client mobile doit être en version 1.0.20 ou ultérieure. Les trois secrets de service sont chargés depuis SSM SecureString ; aucun secret ne figure dans les fichiers Terraform.
+
+La portée `bvp-production` admet un seul serveur actif. Le déploiement ECS arrête la tâche précédente avant de restaurer les instantanés afin d’éviter deux écrivains concurrents. Une interruption courte pendant ce remplacement est attendue. Les diagnostics sont envoyés à `https://elysium-expertise.com/abstergo-errors/api/diagnostics/server`.
