@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -79,7 +80,13 @@ class StreetFetchService {
             break;
           }
           return streets;
-        } catch (error) {
+        } catch (error, caughtStackTrace) {
+          AppLogger.error(
+            'Erreur interceptée : street_fetch_service.fetchWalkableStreets',
+            error: error,
+            stackTrace: caughtStackTrace,
+            source: 'street_fetch_service.fetchWalkableStreets',
+          );
           if (cancellation?.isCancelled == true) rethrow;
           lastError = error;
           if (attempt < _maxAttemptsPerEndpoint) {
@@ -123,7 +130,13 @@ class StreetFetchService {
     final XmlDocument document;
     try {
       document = XmlDocument.parse(body);
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : street_fetch_service._extractStreets',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'street_fetch_service._extractStreets',
+      );
       throw Exception('Réponse cartographique invalide.');
     }
 

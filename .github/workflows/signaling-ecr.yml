@@ -10,6 +10,10 @@ on:
       - ".github/workflows/signaling-ecr.yml"
   workflow_dispatch:
 
+concurrency:
+  group: signaling-production
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -53,18 +57,33 @@ jobs:
             .
           docker push "${IMAGE_NAME}:latest"
           docker push "${IMAGE_NAME}:sha-${{ steps.tags.outputs.sha_short }}"
-      - name: Force ECS to pick up :latest
+      - name: Deploy immutable image while preserving platform settings
+        env:
+          DEPLOY_IMAGE: ${{ env.IMAGE_NAME }}:sha-${{ steps.tags.outputs.sha_short }}
         run: |
-          aws ecs update-service \
-            --cluster "${ECS_CLUSTER}" \
-            --service "${ECS_SERVICE}" \
-            --force-new-deployment \
-            --region "${AWS_REGION}"
-
+          set -euo pipefail
+          trap 'rm -f current-task.json next-task.json' EXIT
+          task_definition=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].taskDefinition' --output text)
+          aws ecs describe-task-definition --task-definition "$task_definition" > current-task.json
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          task = json.loads(Path('current-task.json').read_text())['taskDefinition']
+          for key in ('taskDefinitionArn', 'revision', 'status', 'requiresAttributes', 'compatibilities', 'registeredAt', 'registeredBy', 'deregisteredAt'):
+              task.pop(key, None)
+          containers = [c for c in task['containerDefinitions'] if c['name'] == 'abstergo-signaling']
+          if len(containers) != 1:
+              raise SystemExit('Expected exactly one signaling container')
+          containers[0]['image'] = os.environ['DEPLOY_IMAGE']
+          Path('next-task.json').write_text(json.dumps(task))
+          PYCODE
+          revision=$(aws ecs register-task-definition --cli-input-json file://next-task.json --query 'taskDefinition.taskDefinitionArn' --output text)
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --task-definition "$revision" --query 'service.taskDefinition' --output text
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
 
       - name: Summary
         run: |
           echo "Published images:"
           echo "- ${IMAGE_NAME}:latest"
           echo "- ${IMAGE_NAME}:sha-${{ steps.tags.outputs.sha_short }}"
-          echo "Forced new deployment of ${ECS_CLUSTER}/${ECS_SERVICE}"
+          echo "Deployed immutable image to ${ECS_CLUSTER}/${ECS_SERVICE}"

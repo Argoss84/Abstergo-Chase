@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/app/providers.dart';
 import 'package:broken_veil_protocol/features/account/presentation/account_page.dart';
 import 'package:broken_veil_protocol/features/bootstrap/data/bootstrap_permissions_service.dart';
@@ -5,9 +6,9 @@ import 'package:broken_veil_protocol/features/create_lobby/presentation/create_l
 import 'package:broken_veil_protocol/features/home/presentation/home_menu_page.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'package:flutter/material.dart';
-import 'package:broken_veil_protocol/features/account/presentation/free_player_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:broken_veil_protocol/features/ads/presentation/menu_banner.dart';
 
 class BootstrapPage extends ConsumerStatefulWidget {
   const BootstrapPage({
@@ -70,7 +71,13 @@ class _BootstrapPageState extends ConsumerState<BootstrapPage>
       result = await widget.permissionsService.ensureRequiredPermissions(
         forceRequest: forceRequest,
       );
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : bootstrap_page._checkPermissions',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'bootstrap_page._checkPermissions',
+      );
       result = const BootstrapPermissionsResult(
         BootstrapPermissionsStatus.error,
       );
@@ -104,7 +111,6 @@ class _BootstrapPageState extends ConsumerState<BootstrapPage>
         _permissionsStatus ==
         BootstrapPermissionsStatus.locationServiceDisabled;
     return Scaffold(
-      bottomNavigationBar: const FreePlayerBanner(),
       appBar: AppBar(
         title: const Text(
           'Broken Veil Protocol',
@@ -121,6 +127,7 @@ class _BootstrapPageState extends ConsumerState<BootstrapPage>
           ),
         ],
       ),
+      bottomNavigationBar: const MenuBanner(),
       body: AppPageBody(
         child: ListView(
           padding: const EdgeInsets.all(20),

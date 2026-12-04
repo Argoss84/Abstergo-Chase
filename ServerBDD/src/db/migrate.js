@@ -5,6 +5,15 @@ import { env } from '../config/env.js';
 
 const migrations = new URL('../../migrations/', import.meta.url);
 
+export async function verifyMigrations(database = pool) {
+  const expected = (await readdir(migrations)).filter((name) => name.endsWith('.sql'));
+  const [rows] = await database.query('SELECT filename FROM schema_migrations');
+  const applied = new Set(rows.map((row) => row.filename));
+  if (expected.some((filename) => !applied.has(filename))) {
+    throw new Error('Database migrations must be applied before starting this release');
+  }
+}
+
 export async function runMigrations(database = pool) {
   const lockName = createHash('sha256').update('abstergo-migrations:' + env.database.name).digest('hex');
   const connection = await database.getConnection();

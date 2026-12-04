@@ -14,6 +14,7 @@ class ErrorJournal {
     String? databasePath,
     http.Client? client,
     String collectorUrl = AppRuntimeConfig.errorCollectorUrl,
+    bool Function()? isAuthenticated,
     Future<String?> Function()? accessTokenProvider,
     bool allowInsecureTransport = !kReleaseMode,
   }) : _factoryOverride = databaseFactoryOverride,
@@ -21,6 +22,7 @@ class ErrorJournal {
        _client = client ?? http.Client(),
        _collectorUrl = collectorUrl,
        _accessTokenProvider = accessTokenProvider,
+       _isAuthenticated = isAuthenticated,
        _allowInsecureTransport = allowInsecureTransport;
 
   static final ErrorJournal instance = ErrorJournal();
@@ -240,7 +242,7 @@ class ErrorJournal {
           uri.userInfo.isNotEmpty ||
           uri.hasQuery ||
           uri.hasFragment) {
-        throw StateError('Adresse de collecte invalide.');
+        throw StateError('Adresse de collecte invalide : HTTPS requis en production.');
       }
       final token = await _accessTokenProvider?.call();
       final db = await _open();

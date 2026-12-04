@@ -52,7 +52,11 @@ export function createAdminRouter({ config, repository, services }) {
     if (config.production) res.set('Strict-Transport-Security', 'max-age=31536000');
     next();
   });
-  router.get('/', (_req, res) => res.sendFile('index.html', { root: publicDirectory }));
+  router.get('/', (req, res) => {
+    const path = req.originalUrl.split('?')[0];
+    if (!path.endsWith('/')) return res.redirect(308, path + '/');
+    return res.sendFile('index.html', { root: publicDirectory });
+  });
   router.use('/assets', staticFiles(publicDirectory, { index: false, redirect: false }));
 
   router.use('/api', (req, _res, next) => {
@@ -83,7 +87,7 @@ export function createAdminRouter({ config, repository, services }) {
       tokenHash: digest(token), username: config.username,
       credentialsHash: config.credentialsHash, csrfToken, expiresAt,
     }, attemptKey);
-    res.cookie(cookieName, token, { ...cookieOptions(config.production), expires: expiresAt });
+    res.cookie(cookieName, token, { ...cookieOptions(config.production, config.basePath), expires: expiresAt });
     res.json({ username: config.username, csrfToken, expiresAt });
   }));
 
@@ -103,7 +107,7 @@ export function createAdminRouter({ config, repository, services }) {
   });
   router.post('/api/logout', asyncHandler(async (req, res) => {
     await repository.deleteSession(req.admin.tokenHash, req.admin.username);
-    res.clearCookie(cookieName, cookieOptions(config.production));
+    res.clearCookie(cookieName, cookieOptions(config.production, config.basePath));
     res.sendStatus(204);
   }));
   router.get('/api/overview', asyncHandler(async (_req, res) => {

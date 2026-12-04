@@ -10,11 +10,6 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 class PlayBilling extends ChangeNotifier {
   PlayBilling(this.auth) {
     auth.addListener(_authChanged);
-    if (supportsPurchases) {
-      _purchases = InAppPurchase.instance.purchaseStream.listen((purchases) {
-        unawaited(_resolvePurchases(purchases));
-      });
-    }
     _authChanged();
   }
 
@@ -33,6 +28,7 @@ class PlayBilling extends ChangeNotifier {
 
   bool get supportsPurchases =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get isConfigured => status?['product_id'] is String && status?['base_plan_id'] is String;
   bool get adFree =>
       (status?['features'] as List?)?.contains('ads_free') == true;
   bool get canShowAds => status != null && !adFree;
@@ -90,6 +86,9 @@ class PlayBilling extends ChangeNotifier {
       if (!await InAppPurchase.instance.isAvailable()) {
         throw StateError('Google Play indisponible');
       }
+      _purchases ??= InAppPurchase.instance.purchaseStream.listen((purchases) {
+        unawaited(_resolvePurchases(purchases));
+      });
       final offers = await InAppPurchase.instance.queryProductDetails({
         productId,
       });
@@ -145,7 +144,7 @@ class PlayBilling extends ChangeNotifier {
   }
 
   Future<void> restore() async {
-    if (!supportsPurchases || busy) return;
+    if (!supportsPurchases || !isConfigured || busy) return;
     await _run(() => InAppPurchase.instance.restorePurchases());
   }
 

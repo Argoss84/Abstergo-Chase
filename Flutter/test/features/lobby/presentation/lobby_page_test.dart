@@ -67,7 +67,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Fermer'));
     await tester.pumpAndSettle();
-    expect(find.text('Chat du lobby'), findsNothing);
+    expect(find.text('Chat du salon'), findsNothing);
 
     await _openChat(tester);
     expect(find.text('Message 39').hitTestable(), findsOneWidget);

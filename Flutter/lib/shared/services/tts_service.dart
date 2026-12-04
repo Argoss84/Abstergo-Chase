@@ -1,8 +1,8 @@
-import 'package:flutter_tts/flutter_tts.dart';
 import 'dart:async';
-
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:broken_veil_protocol/features/account/application/account_settings_sync.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TtsService {
   TtsService._();
@@ -40,7 +40,13 @@ class TtsService {
       await _tts.setPitch(1.0);
       await _tts.stop();
       await _tts.speak(text.trim());
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : tts_service._speak',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'tts_service._speak',
+      );
       // Keep UI/game flow resilient if TTS engine is unavailable.
     }
   }

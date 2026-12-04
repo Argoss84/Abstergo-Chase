@@ -1,9 +1,10 @@
+import 'package:go_router/go_router.dart';
+import 'package:broken_veil_protocol/features/account/presentation/player_platform_page.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'package:broken_veil_protocol/app/providers.dart';
 import 'package:broken_veil_protocol/features/account/data/account_api_service.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:broken_veil_protocol/features/account/presentation/player_platform_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
@@ -17,7 +18,9 @@ class AccountPage extends ConsumerStatefulWidget {
 }
 
 class _AccountPageState extends ConsumerState<AccountPage> {
-  final AccountApiService _accountApi = AccountApiService();
+  late final AccountApiService _accountApi = ref.read(
+    accountApiServiceProvider,
+  );
 
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _displayNameController = TextEditingController();
@@ -27,6 +30,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _isDeleting = false;
   String? _error;
   String? _success;
 
@@ -53,6 +57,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       _success = null;
     });
     final auth = ref.read(authControllerProvider);
+    if (!_accountApi.isConfigured) {
+      _usernameController.text = auth.username?.trim() ?? '';
+      setState(() => _isLoading = false);
+      return;
+    }
     try {
       final token = await auth.getAccessToken();
       if (token == null || token.isEmpty) {
@@ -67,7 +76,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       _avatarUrlController.text = profile.avatarUrl ?? '';
       _bioController.text = profile.bio ?? '';
       _regionController.text = profile.region ?? '';
-    } catch (e) {
+    } catch (e, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : account_page._loadProfile',
+        error: e,
+        stackTrace: caughtStackTrace,
+        source: 'account_page._loadProfile',
+      );
       if (e is SessionInvalidatedException) {
         await ref
             .read(authControllerProvider)
@@ -90,6 +105,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   }
 
   Future<void> _saveProfile() async {
+    if (!_accountApi.isConfigured || _isSaving) return;
     setState(() {
       _isSaving = true;
       _error = null;
@@ -117,7 +133,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       _bioController.text = profile.bio ?? '';
       _regionController.text = profile.region ?? '';
       _success = 'Profil mis à jour.';
-    } catch (e) {
+    } catch (e, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : account_page._saveProfile',
+        error: e,
+        stackTrace: caughtStackTrace,
+        source: 'account_page._saveProfile',
+      );
       if (e is SessionInvalidatedException) {
         await ref
             .read(authControllerProvider)
@@ -134,37 +156,6 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     }
   }
 
-  Future<void> _deleteAccount() async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Supprimer mon compte ?'),
-        content: const Text(
-          'La suppression est définitive. Ton pseudo restera dans les anciennes parties.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
-    );
-    if (accepted != true || !mounted) return;
-    setState(() => _isSaving = true);
-    try {
-      await ref.read(authControllerProvider).deleteAccount();
-    } catch (failure) {
-      if (mounted) setState(() => _error = failure.toString());
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -177,19 +168,25 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
-                  for (final entry in const [
-                    ('history', 'Mes parties', Icons.history),
-                    ('friends', 'Amis', Icons.people_outline),
-                    ('premium', 'Abonnement', Icons.workspace_premium_outlined),
-                  ])
-                    ListTile(
-                      leading: Icon(entry.$3),
-                      title: Text(entry.$2),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(
-                        '${PlayerPlatformPage.routePath}/${entry.$1}',
+                  if (_accountApi.isConfigured)
+                    for (final entry in const [
+                      ('history', 'Mes parties', Icons.history),
+                      ('friends', 'Amis', Icons.people_outline),
+                      ('bonuses', 'Progression et bonus', Icons.stars_outlined),
+                      (
+                        'premium',
+                        'Abonnement',
+                        Icons.workspace_premium_outlined,
                       ),
-                    ),
+                    ])
+                      ListTile(
+                        leading: Icon(entry.$3),
+                        title: Text(entry.$2),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(
+                          '${PlayerPlatformPage.routePath}/${entry.$1}',
+                        ),
+                      ),
                   const AppSectionHeading(
                     title: 'Votre profil',
                     subtitle:
@@ -204,73 +201,132 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     AppNotice(message: _success!),
                     const SizedBox(height: 16),
                   ],
+                  if (!_accountApi.isConfigured) ...[
+                    const AppNotice(
+                      message:
+                          'La personnalisation du profil n’est pas encore disponible. Vous pouvez jouer avec votre nom de connexion.',
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   TextField(
                     enabled: !_isSaving,
+                    readOnly: !_accountApi.isConfigured,
                     textInputAction: TextInputAction.next,
                     controller: _usernameController,
                     decoration: const InputDecoration(
                       labelText: 'Nom de joueur',
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    enabled: !_isSaving,
-                    textInputAction: TextInputAction.next,
-                    controller: _displayNameController,
-                    decoration: const InputDecoration(labelText: 'Nom affiché'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    enabled: !_isSaving,
-                    textInputAction: TextInputAction.next,
-                    controller: _avatarUrlController,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'URL avatar'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    enabled: !_isSaving,
-                    textInputAction: TextInputAction.next,
-                    controller: _regionController,
-                    decoration: const InputDecoration(labelText: 'Région'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    enabled: !_isSaving,
-                    textInputAction: TextInputAction.next,
-                    controller: _bioController,
-                    keyboardType: TextInputType.multiline,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Bio'),
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: _isSaving ? null : _saveProfile,
-                        icon: const Icon(Icons.save),
-                        label: Text(
-                          _isSaving ? 'Sauvegarde...' : 'Sauvegarder',
+                  if (_accountApi.isConfigured) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      enabled: !_isSaving,
+                      textInputAction: TextInputAction.next,
+                      controller: _displayNameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Nom affiché',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      enabled: !_isSaving,
+                      textInputAction: TextInputAction.next,
+                      controller: _avatarUrlController,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        labelText: 'URL avatar',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      enabled: !_isSaving,
+                      textInputAction: TextInputAction.next,
+                      controller: _regionController,
+                      decoration: const InputDecoration(labelText: 'Région'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      enabled: !_isSaving,
+                      textInputAction: TextInputAction.next,
+                      controller: _bioController,
+                      keyboardType: TextInputType.multiline,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Bio'),
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: _isSaving ? null : _saveProfile,
+                          icon: const Icon(Icons.save),
+                          label: Text(
+                            _isSaving ? 'Sauvegarde...' : 'Sauvegarder',
+                          ),
                         ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _isSaving ? null : _loadProfile,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Actualiser'),
-                      ),
-                    ],
-                  ),
-                  TextButton(
-                    onPressed: _isSaving ? null : _deleteAccount,
-                    child: const Text('Supprimer mon compte'),
+                        OutlinedButton.icon(
+                          onPressed: _isSaving ? null : _loadProfile,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Actualiser'),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 32),
+                  OutlinedButton.icon(
+                    onPressed: _isDeleting || _isSaving ? null : _deleteAccount,
+                    icon: const Icon(Icons.delete_forever_outlined),
+                    label: Text(
+                      _isDeleting
+                          ? 'Suppression en cours…'
+                          : 'Supprimer mon compte',
+                    ),
                   ),
                 ],
               ),
       ),
     );
+  }
+
+  Future<void> _deleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Supprimer votre compte ?'),
+        content: const Text(
+          'Votre compte et les données de votre profil seront supprimés définitivement. Cette action est irréversible.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer définitivement'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _isDeleting = true;
+      _isSaving = true;
+      _error = null;
+    });
+    final auth = ref.read(authControllerProvider);
+    final deleted = await auth.deleteAccount();
+    if (!mounted) return;
+    setState(() {
+      _isDeleting = false;
+      _isSaving = false;
+      if (!deleted) {
+        _error =
+            'La suppression n’a pas abouti. Vérifiez votre connexion, reconnectez-vous si nécessaire, puis réessayez.';
+      }
+    });
   }
 }

@@ -6,9 +6,10 @@ import 'package:broken_veil_protocol/shared/services/screen_awake_service.dart';
 import 'package:broken_veil_protocol/shared/services/tts_service.dart';
 import 'package:broken_veil_protocol/shared/services/voice_settings_service.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:broken_veil_protocol/features/account/presentation/player_platform_page.dart';
 import 'package:broken_veil_protocol/features/diagnostics/presentation/error_journal_page.dart';
+import 'package:go_router/go_router.dart';
+import 'package:broken_veil_protocol/features/ads/presentation/ad_privacy_tile.dart';
+import 'package:broken_veil_protocol/shared/widgets/privacy_links.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -129,22 +130,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Paramètres'),
-        actions: [
-          IconButton(
-            tooltip: 'Progression et bonus',
-            icon: const Icon(Icons.military_tech_outlined),
-            onPressed: () =>
-                context.push('${PlayerPlatformPage.routePath}/bonuses'),
-          ),
-          IconButton(
-            tooltip: 'Journal des erreurs',
-            icon: const Icon(Icons.bug_report_outlined),
-            onPressed: () => context.push(ErrorJournalPage.routePath),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Paramètres')),
       body: AppPageBody(
         child: settings == null
             ? const Center(child: CircularProgressIndicator())
@@ -154,6 +140,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
                   const Card(child: DiscordCommunityLink()),
+                  const SizedBox(height: 12),
+                  const AdPrivacyTile(),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.bug_report_outlined),
+                      title: const Text('Journal des erreurs'),
+                      subtitle: const Text(
+                        'Consulter et exporter les erreurs des sessions de test.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push(ErrorJournalPage.routePath),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   _buildCollapsibleSection(
                     title: 'Serveur de jeu',
@@ -392,6 +391,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       }),
                     ],
                   ),
+                  const PrivacyLinks(includeDeletion: true),
                 ],
               ),
       ),

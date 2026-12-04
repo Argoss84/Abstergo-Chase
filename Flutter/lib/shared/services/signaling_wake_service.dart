@@ -1,3 +1,4 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'dart:convert';
 
 import 'package:broken_veil_protocol/app/config/app_runtime_config.dart';
@@ -44,7 +45,8 @@ class SignalingWakeService {
   }) : _client = httpClient ?? http.Client(),
        _wakeUrl = wakeUrl ?? AppRuntimeConfig.signalingWakeUrl,
        _wakeToken = wakeToken ?? AppRuntimeConfig.signalingWakeToken,
-       _productionUrl = productionUrl ?? AppRuntimeConfig.signalingProductionUrl;
+       _productionUrl =
+           productionUrl ?? AppRuntimeConfig.signalingProductionUrl;
 
   static final SignalingWakeService instance = SignalingWakeService();
 
@@ -91,12 +93,24 @@ class SignalingWakeService {
         if (status.ready) {
           return;
         }
-      } on SignalingWakeException catch (error) {
+      } on SignalingWakeException catch (error, caughtStackTrace) {
+        AppLogger.error(
+          'Erreur interceptée : signaling_wake_service.ensureAwake',
+          error: error,
+          stackTrace: caughtStackTrace,
+          source: 'signaling_wake_service.ensureAwake',
+        );
         if (!error.retryable) {
           rethrow;
         }
         lastError = error;
-      } catch (error) {
+      } catch (error, caughtStackTrace) {
+        AppLogger.error(
+          'Erreur interceptée : signaling_wake_service.ensureAwake',
+          error: error,
+          stackTrace: caughtStackTrace,
+          source: 'signaling_wake_service.ensureAwake',
+        );
         lastError = error;
       }
       final remaining = deadline.difference(DateTime.now());
@@ -146,8 +160,6 @@ class SignalingWakeService {
         'Démarrage du serveur de jeu impossible : réponse invalide.',
       );
     }
-    return SignalingWakeStatus.fromJson(
-      Map<String, dynamic>.from(decoded),
-    );
+    return SignalingWakeStatus.fromJson(Map<String, dynamic>.from(decoded));
   }
 }

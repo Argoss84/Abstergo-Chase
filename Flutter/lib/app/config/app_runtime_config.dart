@@ -1,18 +1,17 @@
 class AppRuntimeConfig {
   const AppRuntimeConfig._();
 
-  static const String appVersion = String.fromEnvironment('APP_VERSION');
+  // Dedicated MySQL/MariaDB error collector. Empty keeps local logging only.
   static const String errorCollectorUrl = String.fromEnvironment(
     'ERROR_COLLECTOR_URL',
   );
   static const String errorReportingEnvironment = String.fromEnvironment(
     'ERROR_REPORTING_ENVIRONMENT',
-    defaultValue: 'development',
+    defaultValue: bool.fromEnvironment('dart.vm.product')
+        ? 'production'
+        : 'development',
   );
-  static const String ownedTurnHosts = String.fromEnvironment(
-    'VOICE_OWN_TURN_HOSTS',
-  );
-  static const String adMobBannerId = String.fromEnvironment('ADMOB_BANNER_ID');
+  static const String appVersion = String.fromEnvironment('APP_VERSION');
 
   // Intervalle de publication des mises a jour temps reel.
   static const int gameRealtimeRefreshIntervalMs = 1000;
@@ -43,10 +42,14 @@ class AppRuntimeConfig {
     defaultValue: 'com.brokenveilprotocol.app://oauth/signout',
   );
 
+  static const String ownedTurnHosts = String.fromEnvironment(
+    'VOICE_OWNED_TURN_HOSTS', defaultValue: '35.181.228.185',
+  );
+
   // Signaling + voice network configuration.
   static const String signalingProductionUrl = String.fromEnvironment(
     'SIGNALING_PRODUCTION_URL',
-    defaultValue: 'http://35.181.228.185',
+    defaultValue: 'https://signaling.brokenveilprotocol.fr',
   );
   static const String signalingDevelopmentUrl = String.fromEnvironment(
     'SIGNALING_DEVELOPMENT_URL',
@@ -69,10 +72,9 @@ class AppRuntimeConfig {
     defaultValue: '',
   );
 
-  // ServerBDD profile API configuration.
+  // Optional ServerBDD profile API. Enable production after deployment.
   static const String serverBddProductionUrl = String.fromEnvironment(
     'SERVERBDD_PRODUCTION_URL',
-    defaultValue: '',
   );
   static const String serverBddDevelopmentUrl = String.fromEnvironment(
     'SERVERBDD_DEVELOPMENT_URL',

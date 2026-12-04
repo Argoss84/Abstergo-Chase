@@ -30,7 +30,12 @@ output "public_eip" {
 
 output "socket_base_url" {
   description = "Base URL to use for signaling server."
-  value       = "http://${aws_lb.this.dns_name}:${var.signaling_listener_port}"
+  value       = "https://${var.signaling_tls_domain}"
+}
+
+output "signaling_certificate_dns_validation" {
+  description = "Keep this CNAME in the o2switch DNS zone for validation and renewal."
+  value       = aws_acm_certificate.signaling.domain_validation_options
 }
 
 output "turn_urls_via_shared_eip" {

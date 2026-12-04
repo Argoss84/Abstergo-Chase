@@ -24,14 +24,14 @@ class VibrationService {
   };
 
   static const Map<VibrationEvent, String> _labels = <VibrationEvent, String>{
-    VibrationEvent.rogueObjectiveInRange: 'Rogue: objectif à portée de hacking',
-    VibrationEvent.selfEnteredStartZone:
-        'Entrée personnelle dans zone de départ',
+    VibrationEvent.rogueObjectiveInRange:
+        'Rogue : objectif à portée de piratage',
+    VibrationEvent.selfEnteredStartZone: 'Entrée dans votre zone de départ',
     VibrationEvent.hostSawPlayerEnterStartZone:
-        'Host: un joueur entre dans sa zone de départ',
+        'Organisateur : un joueur entre dans sa zone de départ',
     VibrationEvent.gameStartCountdown: 'Décompte de démarrage de partie',
-    VibrationEvent.lobbyPlayerJoined: 'Lobby: un joueur rejoint',
-    VibrationEvent.outOfGameZone: 'Joueur hors zone de jeu',
+    VibrationEvent.lobbyPlayerJoined: 'Salon : un joueur rejoint',
+    VibrationEvent.outOfGameZone: 'Joueur hors du terrain',
   };
 
   static String _keyFor(VibrationEvent event) =>

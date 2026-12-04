@@ -1,7 +1,8 @@
+import 'package:broken_veil_protocol/features/account/presentation/player_platform_page.dart';
 import 'package:broken_veil_protocol/features/auth/application/cognito_auth_controller.dart';
 import 'package:broken_veil_protocol/features/account/presentation/account_page.dart';
-import 'package:broken_veil_protocol/features/account/presentation/player_platform_page.dart';
 import 'package:broken_veil_protocol/features/auth/presentation/login_page.dart';
+import 'package:broken_veil_protocol/features/auth/presentation/account_access_page.dart';
 import 'package:broken_veil_protocol/features/bootstrap/presentation/bootstrap_page.dart';
 import 'package:broken_veil_protocol/features/create_lobby/presentation/create_lobby_page.dart';
 import 'package:broken_veil_protocol/features/game/domain/game_models.dart';
@@ -14,22 +15,54 @@ import 'package:broken_veil_protocol/features/settings/presentation/vibration_se
 import 'package:go_router/go_router.dart';
 import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/features/diagnostics/presentation/error_journal_page.dart';
+import 'package:broken_veil_protocol/features/ads/application/ads_controller.dart';
+import 'package:broken_veil_protocol/features/ads/presentation/ads_startup_page.dart';
+import 'package:flutter/foundation.dart';
 
-GoRouter buildAppRouter(CognitoAuthController authController) {
-  return GoRouter(
-    initialLocation: BootstrapPage.routePath,
-    refreshListenable: authController,
+GoRouter buildAppRouter(
+  CognitoAuthController authController, {
+  AdsController? ads,
+}) {
+  final router = GoRouter(
+    initialLocation: ads == null
+        ? BootstrapPage.routePath
+        : AdsStartupPage.routePath,
+    refreshListenable: ads == null
+        ? authController
+        : Listenable.merge([authController, ads]),
     redirect: (context, state) {
-      AppLogger.currentRoute = state.uri.path;
       if (state.uri.path == ErrorJournalPage.routePath) return null;
+      final isStartup = state.uri.path == AdsStartupPage.routePath;
+      if (ads != null && !ads.startupComplete) {
+        if (isStartup) return null;
+        return Uri(
+          path: AdsStartupPage.routePath,
+          queryParameters: {'next': state.uri.toString()},
+        ).toString();
+      }
+      if (isStartup) {
+        if (authController.isInitializing) return null;
+        final next = Uri.tryParse(state.uri.queryParameters['next'] ?? '/');
+        return next != null &&
+                !next.hasScheme &&
+                !next.hasAuthority &&
+                next.path.startsWith('/') &&
+                next.path != AdsStartupPage.routePath
+            ? next.toString()
+            : BootstrapPage.routePath;
+      }
       final isLoggingIn = state.uri.path == LoginPage.routePath;
+      final isAccessPage =
+          isLoggingIn ||
+          state.uri.path == AccountAccessPage.registerPath ||
+          state.uri.path == AccountAccessPage.resetPath;
       if (authController.isInitializing) {
         return null;
       }
       if (!authController.isAuthenticated) {
-        return isLoggingIn ? null : LoginPage.routePath;
+        return isAccessPage ? null : LoginPage.routePath;
       }
-      if (isLoggingIn) {
+      if (isAccessPage) {
         return BootstrapPage.routePath;
       }
       return null;
@@ -41,14 +74,39 @@ GoRouter buildAppRouter(CognitoAuthController authController) {
           section: state.pathParameters['section'] ?? 'history',
         ),
       ),
+      if (ads != null)
+        GoRoute(
+          path: AdsStartupPage.routePath,
+          builder: (context, state) =>
+              AdsStartupPage(ads: ads, auth: authController),
+        ),
       GoRoute(
         path: ErrorJournalPage.routePath,
+        name: ErrorJournalPage.routeName,
         builder: (context, state) => const ErrorJournalPage(),
       ),
       GoRoute(
         path: LoginPage.routePath,
         name: LoginPage.routeName,
-        builder: (context, state) => const LoginPage(),
+        builder: (context, state) => LoginPage(
+          initialUsername: state.uri.queryParameters['username'] ?? '',
+          message: state.uri.queryParameters['message'],
+        ),
+      ),
+      GoRoute(
+        path: AccountAccessPage.registerPath,
+        builder: (context, state) => AccountAccessPage(
+          flow: AccountAccessFlow.signUp,
+          initialUsername: state.uri.queryParameters['username'] ?? '',
+          confirmation: state.uri.queryParameters['confirmation'] == 'true',
+        ),
+      ),
+      GoRoute(
+        path: AccountAccessPage.resetPath,
+        builder: (context, state) => AccountAccessPage(
+          flow: AccountAccessFlow.resetPassword,
+          initialUsername: state.uri.queryParameters['username'] ?? '',
+        ),
       ),
       GoRoute(
         path: BootstrapPage.routePath,
@@ -96,4 +154,11 @@ GoRouter buildAppRouter(CognitoAuthController authController) {
       ),
     ],
   );
+  void updateLogRoute() {
+    AppLogger.currentRoute = router.routeInformationProvider.value.uri.path;
+  }
+
+  updateLogRoute();
+  router.routeInformationProvider.addListener(updateLogRoute);
+  return router;
 }

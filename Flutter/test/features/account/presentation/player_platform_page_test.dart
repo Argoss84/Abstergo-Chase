@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _FriendsApi extends AccountApiService {
   bool requested = false;
+  bool blocked = false;
   int friendLoads = 0;
   String? searchQuery;
 
@@ -20,6 +21,15 @@ class _FriendsApi extends AccountApiService {
     Map<String, Object?>? body,
     Map<String, String>? query,
   }) async {
+    if (path == '/social/block') {
+      blocked = true;
+      return {};
+    }
+    if (path == '/social/block/public-ally') {
+      expect(method, 'DELETE');
+      blocked = false;
+      return {};
+    }
     if (path == '/social/friends/request') {
       expect(method, 'POST');
       expect(body, {'public_id': 'public-ally'});
@@ -29,6 +39,9 @@ class _FriendsApi extends AccountApiService {
     if (path == '/social/friends') {
       friendLoads++;
       return {
+        'blocked': [
+          if (blocked) {'public_id': 'public-ally', 'display_name': 'Ally'},
+        ],
         'friends': [
           if (requested)
             {
@@ -44,7 +57,7 @@ class _FriendsApi extends AccountApiService {
     if (path == '/social/search') searchQuery = query?['q'];
     return {
       'players': [
-        {'public_id': 'public-ally', 'display_name': 'Ally'},
+        if (!blocked) {'public_id': 'public-ally', 'display_name': 'Ally'},
       ],
     };
   }
@@ -103,6 +116,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.searchQuery, 'Ally');
       expect(find.text('Résultats'), findsOneWidget);
+      await tester.tap(find.byTooltip('Bloquer'));
+      await tester.pumpAndSettle();
+      expect(api.blocked, isTrue);
+      expect(find.text('Joueurs bloqués'), findsOneWidget);
+      await tester.tap(find.text('Débloquer'));
+      await tester.pumpAndSettle();
+      expect(api.blocked, isFalse);
+      expect(find.byTooltip('Demander en ami'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

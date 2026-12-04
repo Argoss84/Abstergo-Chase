@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:broken_veil_protocol/app/providers.dart';
 import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/core/logging/error_journal.dart';
@@ -24,17 +22,6 @@ class _BrokenVeilProtocolAppState extends ConsumerState<BrokenVeilProtocolApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final auth = ref.read(authControllerProvider);
-    ref.read(playBillingProvider);
-    unawaited(
-      ErrorJournal.instance
-          .initialize(
-            accessTokenProvider: () =>
-                auth.isAuthenticated ? auth.getAccessToken() : Future.value(),
-            isAuthenticated: () => auth.isAuthenticated,
-          )
-          .catchError((Object _) {}),
-    );
     _screenAwakeService.applySavedSetting();
   }
 
@@ -48,9 +35,8 @@ class _BrokenVeilProtocolAppState extends ConsumerState<BrokenVeilProtocolApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     AppLogger.appState = state.name;
     if (state == AppLifecycleState.resumed) {
-      ErrorJournal.instance.scheduleUpload();
-      unawaited(ref.read(playBillingProvider).refresh());
       _screenAwakeService.applySavedSetting();
+      ErrorJournal.instance.scheduleUpload();
     }
   }
 

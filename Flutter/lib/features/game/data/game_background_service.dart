@@ -33,6 +33,7 @@ class GameBackgroundService {
         'Communication en arrière-plan indisponible',
         error: error,
         stackTrace: stackTrace,
+        source: 'game.background.$method',
       );
     }
   }

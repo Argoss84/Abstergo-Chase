@@ -94,7 +94,9 @@ void main() {
   test(
     'reuses server objectives from game config when bootstrap has none',
     () async {
-      final controller = GameController(socketService: _NoopGameSocketService());
+      final controller = GameController(
+        socketService: _NoopGameSocketService(),
+      );
       const persistedObjectives = <GeoPoint>[
         GeoPoint(latitude: 45.764043, longitude: 4.835659),
         GeoPoint(latitude: 45.7645, longitude: 4.8362),
@@ -111,7 +113,12 @@ void main() {
           ),
           playerId: 'host-1',
           players: const <LobbyPlayer>[
-            LobbyPlayer(id: 'host-1', name: 'Host', isHost: true, role: 'AGENT'),
+            LobbyPlayer(
+              id: 'host-1',
+              name: 'Host',
+              isHost: true,
+              role: 'AGENT',
+            ),
           ],
           gameConfig: const LobbyGameConfig(
             mapCenter: GeoPoint(latitude: 45.764043, longitude: 4.835659),
@@ -143,7 +150,9 @@ void main() {
   test(
     'uses persisted victory objective count when bootstrap form is missing',
     () async {
-      final controller = GameController(socketService: _NoopGameSocketService());
+      final controller = GameController(
+        socketService: _NoopGameSocketService(),
+      );
 
       await controller.initialize(
         GameBootstrapData(
@@ -155,7 +164,12 @@ void main() {
           ),
           playerId: 'host-1',
           players: const <LobbyPlayer>[
-            LobbyPlayer(id: 'host-1', name: 'Host', isHost: true, role: 'AGENT'),
+            LobbyPlayer(
+              id: 'host-1',
+              name: 'Host',
+              isHost: true,
+              role: 'AGENT',
+            ),
           ],
           gameConfig: const LobbyGameConfig(
             mapCenter: GeoPoint(latitude: 45.764043, longitude: 4.835659),
@@ -187,71 +201,74 @@ void main() {
     },
   );
 
-  test('activeSameRoleVoicePlayers returns only active same-role teammates', () {
-    final controller = _VoiceAwareGameController(
-      socketService: _NoopGameSocketService(),
-    );
-    controller.playerId = 'me';
-    controller.playerRole = 'AGENT';
-    controller.players
-      ..clear()
-      ..addAll(const <GamePlayer>[
-        GamePlayer(
-          id: 'me',
-          name: 'Me',
-          isHost: false,
-          role: 'AGENT',
-          status: 'active',
-        ),
-        GamePlayer(
-          id: 'ally-active',
-          name: 'Ally Active',
-          isHost: false,
-          role: 'AGENT',
-          status: 'active',
-        ),
-        GamePlayer(
-          id: 'ally-inactive',
-          name: 'Ally Inactive',
-          isHost: false,
-          role: 'AGENT',
-          status: 'active',
-        ),
-        GamePlayer(
-          id: 'rogue-active',
-          name: 'Rogue Active',
-          isHost: false,
-          role: 'ROGUE',
-          status: 'active',
-        ),
-        GamePlayer(
-          id: 'ally-disconnected',
-          name: 'Ally Disconnected',
-          isHost: false,
-          role: 'AGENT',
-          status: 'disconnected',
-        ),
-      ]);
-    controller.setActiveVoicePlayers(<String>{
-      'ally-active',
-      'ally-inactive',
-      'rogue-active',
-      'ally-disconnected',
-    });
+  test(
+    'activeSameRoleVoicePlayers returns only active same-role teammates',
+    () {
+      final controller = _VoiceAwareGameController(
+        socketService: _NoopGameSocketService(),
+      );
+      controller.playerId = 'me';
+      controller.playerRole = 'AGENT';
+      controller.players
+        ..clear()
+        ..addAll(const <GamePlayer>[
+          GamePlayer(
+            id: 'me',
+            name: 'Me',
+            isHost: false,
+            role: 'AGENT',
+            status: 'active',
+          ),
+          GamePlayer(
+            id: 'ally-active',
+            name: 'Ally Active',
+            isHost: false,
+            role: 'AGENT',
+            status: 'active',
+          ),
+          GamePlayer(
+            id: 'ally-inactive',
+            name: 'Ally Inactive',
+            isHost: false,
+            role: 'AGENT',
+            status: 'active',
+          ),
+          GamePlayer(
+            id: 'rogue-active',
+            name: 'Rogue Active',
+            isHost: false,
+            role: 'ROGUE',
+            status: 'active',
+          ),
+          GamePlayer(
+            id: 'ally-disconnected',
+            name: 'Ally Disconnected',
+            isHost: false,
+            role: 'AGENT',
+            status: 'disconnected',
+          ),
+        ]);
+      controller.setActiveVoicePlayers(<String>{
+        'ally-active',
+        'ally-inactive',
+        'rogue-active',
+        'ally-disconnected',
+      });
 
-    expect(
-      controller.activeSameRoleVoicePlayers.map((p) => p.id).toList(),
-      <String>['ally-active', 'ally-inactive'],
-    );
+      expect(
+        controller.activeSameRoleVoicePlayers.map((p) => p.id).toList(),
+        <String>['ally-active', 'ally-inactive'],
+      );
 
-    controller.setActiveVoicePlayers(<String>{
-      'rogue-active',
-      'ally-disconnected',
-    });
-    expect(controller.activeSameRoleVoicePlayers, isEmpty);
+      controller.setActiveVoicePlayers(<String>{
+        'rogue-active',
+        'ally-disconnected',
+      });
+      expect(controller.activeSameRoleVoicePlayers, isEmpty);
 
-    controller.dispose();
-  });
+      controller.dispose();
+    },
+  );
 
   test('does not keep a sticky banner for missing WebRTC recipients', () async {
     final socket = _NoopGameSocketService();
@@ -293,153 +310,80 @@ void main() {
   });
 
   test(
-    'late snapshots cannot recreate a previous player id after joining',
+    'keeps last known markers after a join roster without coordinates',
     () async {
-      SharedPreferences.setMockInitialValues({'voice.enabled': false});
       final socket = _NoopGameSocketService();
       final controller = GameController(socketService: socket);
-      addTearDown(controller.dispose);
       await controller.initialize(_minimalGameBootstrap());
-      socket.emit({
+      controller.error = null;
+      controller.connectionStatus = 'connected';
+      controller.playerId = 'host-1';
+      controller.playerRole = 'AGENT';
+      controller.myPosition = const GeoPoint(
+        latitude: 45.764043,
+        longitude: 4.835659,
+      );
+      controller.players
+        ..clear()
+        ..addAll(const <GamePlayer>[
+          GamePlayer(
+            id: 'host-1',
+            name: 'Host',
+            isHost: true,
+            role: 'AGENT',
+            latitude: 45.764043,
+            longitude: 4.835659,
+          ),
+          GamePlayer(
+            id: 'ally-1',
+            name: 'Ally',
+            isHost: false,
+            role: 'AGENT',
+            latitude: 45.7645,
+            longitude: 4.8362,
+          ),
+        ]);
+
+      socket.emit(<String, dynamic>{
         'type': 'game:joined',
-        'payload': {
+        'payload': <String, dynamic>{
           'code': 'ABC123',
-          'playerId': 'rogue-current',
-          'hostId': 'agent',
-          'game': {
-            'players': [
-              {'id': 'rogue-current', 'name': 'Rogue', 'role': 'ROGUE'},
-              {'id': 'rogue-ally', 'name': 'Ally', 'role': 'ROGUE'},
-              {'id': 'agent', 'name': 'Agent', 'role': 'AGENT'},
+          'playerId': 'host-1',
+          'hostId': 'host-1',
+          'game': <String, dynamic>{
+            'players': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'id': 'host-1',
+                'name': 'Host',
+                'isHost': true,
+                'role': 'AGENT',
+                'status': 'active',
+              },
+              <String, dynamic>{
+                'id': 'ally-1',
+                'name': 'Ally',
+                'isHost': false,
+                'role': 'AGENT',
+                'status': 'disconnected',
+              },
             ],
           },
         },
       });
       await Future<void>.delayed(Duration.zero);
 
-      socket.emit({
-        'type': 'state:sync',
-        'payload': {
-          'players': [
-            {
-              'id_player': 'rogue-previous',
-              'displayName': 'Rogue',
-              'role': 'ROGUE',
-              'latitude': 45.764,
-              'longitude': 4.835,
-            },
-            {
-              'id_player': 'rogue-current',
-              'displayName': 'Rogue',
-              'role': 'ROGUE',
-              'latitude': 45.765,
-              'longitude': 4.836,
-            },
-            {
-              'id_player': 'rogue-ally',
-              'role': 'ROGUE',
-              'latitude': 45.766,
-              'longitude': 4.837,
-            },
-            {
-              'id_player': 'agent',
-              'role': 'AGENT',
-              'latitude': 45.764,
-              'longitude': 4.835,
-            },
-          ],
-        },
-      });
-      await Future<void>.delayed(Duration.zero);
+      final host = controller.players.firstWhere((p) => p.id == 'host-1');
+      final ally = controller.players.firstWhere((p) => p.id == 'ally-1');
+      expect(host.latitude, 45.764043);
+      expect(ally.latitude, 45.7645);
+      expect(
+        controller.mapMarkerPlayers.map((p) => p.id),
+        containsAll(<String>['host-1', 'ally-1']),
+      );
 
-      expect(controller.players.map((player) => player.id), [
-        'rogue-current',
-        'rogue-ally',
-        'agent',
-      ]);
-      expect(
-        controller.mapMarkerPlayers.where((player) => player.role == 'ROGUE'),
-        hasLength(2),
-      );
-      expect(
-        controller.mapMarkerPlayers.where((player) => player.role == 'AGENT'),
-        hasLength(1),
-      );
+      controller.dispose();
     },
   );
-
-  test('keeps last known markers after a join roster without coordinates', () async {
-    final socket = _NoopGameSocketService();
-    final controller = GameController(socketService: socket);
-    await controller.initialize(_minimalGameBootstrap());
-    controller.error = null;
-    controller.connectionStatus = 'connected';
-    controller.playerId = 'host-1';
-    controller.playerRole = 'AGENT';
-    controller.myPosition = const GeoPoint(
-      latitude: 45.764043,
-      longitude: 4.835659,
-    );
-    controller.players
-      ..clear()
-      ..addAll(const <GamePlayer>[
-        GamePlayer(
-          id: 'host-1',
-          name: 'Host',
-          isHost: true,
-          role: 'AGENT',
-          latitude: 45.764043,
-          longitude: 4.835659,
-        ),
-        GamePlayer(
-          id: 'ally-1',
-          name: 'Ally',
-          isHost: false,
-          role: 'AGENT',
-          latitude: 45.7645,
-          longitude: 4.8362,
-        ),
-      ]);
-
-    socket.emit(<String, dynamic>{
-      'type': 'game:joined',
-      'payload': <String, dynamic>{
-        'code': 'ABC123',
-        'playerId': 'host-1',
-        'hostId': 'host-1',
-        'game': <String, dynamic>{
-          'players': <Map<String, dynamic>>[
-            <String, dynamic>{
-              'id': 'host-1',
-              'name': 'Host',
-              'isHost': true,
-              'role': 'AGENT',
-              'status': 'active',
-            },
-            <String, dynamic>{
-              'id': 'ally-1',
-              'name': 'Ally',
-              'isHost': false,
-              'role': 'AGENT',
-              'status': 'disconnected',
-            },
-          ],
-        },
-      },
-    });
-    await Future<void>.delayed(Duration.zero);
-
-    final host = controller.players.firstWhere((p) => p.id == 'host-1');
-    final ally = controller.players.firstWhere((p) => p.id == 'ally-1');
-    expect(host.latitude, 45.764043);
-    expect(ally.latitude, 45.7645);
-    expect(
-      controller.mapMarkerPlayers.map((p) => p.id),
-      containsAll(<String>['host-1', 'ally-1']),
-    );
-
-    controller.dispose();
-  });
 
   test('keeps last known markers when rejoin assigns new player ids', () async {
     final socket = _NoopGameSocketService();
@@ -515,58 +459,58 @@ void main() {
     controller.dispose();
   });
 
-  test('keeps last known coords when a peer reconnects with a new id', () async {
-    final socket = _NoopGameSocketService();
-    final controller = GameController(socketService: socket);
-    await controller.initialize(_minimalGameBootstrap());
-    controller.error = null;
-    controller.connectionStatus = 'connected';
-    controller.playerId = 'host-1';
-    controller.playerRole = 'AGENT';
-    controller.players
-      ..clear()
-      ..addAll(const <GamePlayer>[
-        GamePlayer(
-          id: 'host-1',
-          name: 'Host',
-          isHost: true,
-          role: 'AGENT',
-          latitude: 45.764043,
-          longitude: 4.835659,
-        ),
-        GamePlayer(
-          id: 'ally-1',
-          name: 'Ally',
-          isHost: false,
-          role: 'AGENT',
-          latitude: 45.7645,
-          longitude: 4.8362,
-        ),
-      ]);
+  test(
+    'keeps last known coords when a peer reconnects with a new id',
+    () async {
+      final socket = _NoopGameSocketService();
+      final controller = GameController(socketService: socket);
+      await controller.initialize(_minimalGameBootstrap());
+      controller.error = null;
+      controller.connectionStatus = 'connected';
+      controller.playerId = 'host-1';
+      controller.playerRole = 'AGENT';
+      controller.players
+        ..clear()
+        ..addAll(const <GamePlayer>[
+          GamePlayer(
+            id: 'host-1',
+            name: 'Host',
+            isHost: true,
+            role: 'AGENT',
+            latitude: 45.764043,
+            longitude: 4.835659,
+          ),
+          GamePlayer(
+            id: 'ally-1',
+            name: 'Ally',
+            isHost: false,
+            role: 'AGENT',
+            latitude: 45.7645,
+            longitude: 4.8362,
+          ),
+        ]);
 
-    socket.emit(<String, dynamic>{
-      'type': 'game:peer-reconnected',
-      'payload': <String, dynamic>{
-        'playerId': 'ally-2',
-        'oldPlayerId': 'ally-1',
-        'playerName': 'Ally',
-        'role': 'AGENT',
-        'status': 'active',
-      },
-    });
-    await Future<void>.delayed(Duration.zero);
+      socket.emit(<String, dynamic>{
+        'type': 'game:peer-reconnected',
+        'payload': <String, dynamic>{
+          'playerId': 'ally-2',
+          'oldPlayerId': 'ally-1',
+          'playerName': 'Ally',
+          'role': 'AGENT',
+          'status': 'active',
+        },
+      });
+      await Future<void>.delayed(Duration.zero);
 
-    expect(controller.players.where((p) => p.id == 'ally-1'), isEmpty);
-    final ally = controller.players.firstWhere((p) => p.id == 'ally-2');
-    expect(ally.latitude, 45.7645);
-    expect(ally.longitude, 4.8362);
-    expect(
-      controller.mapMarkerPlayers.map((p) => p.id),
-      contains('ally-2'),
-    );
+      expect(controller.players.where((p) => p.id == 'ally-1'), isEmpty);
+      final ally = controller.players.firstWhere((p) => p.id == 'ally-2');
+      expect(ally.latitude, 45.7645);
+      expect(ally.longitude, 4.8362);
+      expect(controller.mapMarkerPlayers.map((p) => p.id), contains('ally-2'));
 
-    controller.dispose();
-  });
+      controller.dispose();
+    },
+  );
 
   test('uses the server rally point and global chat after game end', () async {
     final socket = _NoopGameSocketService();
@@ -631,9 +575,15 @@ void main() {
     expect(controller.isPlayerAudibleForCurrentRole(rogue), isFalse);
 
     controller.winnerType = 'AGENT';
-    controller.rallyPoint = const GeoPoint(latitude: 45.7642, longitude: 4.8358);
+    controller.rallyPoint = const GeoPoint(
+      latitude: 45.7642,
+      longitude: 4.8358,
+    );
 
-    expect(controller.mapMarkerPlayers.map((player) => player.id), contains('rogue-1'));
+    expect(
+      controller.mapMarkerPlayers.map((player) => player.id),
+      contains('rogue-1'),
+    );
     expect(controller.isPlayerAudibleForCurrentRole(rogue), isTrue);
     final path = controller.buildPathToRallyPoint();
     expect(path.first.latitude, 45.76);

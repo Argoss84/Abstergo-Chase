@@ -1,9 +1,12 @@
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'dart:convert';
 
 import 'package:broken_veil_protocol/app/config/app_runtime_config.dart';
+import 'package:broken_veil_protocol/features/auth/domain/auth_messages.dart';
 import 'package:amazon_cognito_identity_dart_2/cognito.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class CognitoAuthSession {
   const CognitoAuthSession({
@@ -22,6 +25,17 @@ class CognitoAuthSession {
 }
 
 class CognitoAuthService {
+  CognitoAuthService({
+    FlutterSecureStorage storage = const FlutterSecureStorage(),
+    CognitoUserPool? userPool,
+  }) : _storage = storage,
+       _configuredPool = userPool;
+
+  final FlutterSecureStorage _storage;
+  final CognitoUserPool? _configuredPool;
+  static const _kSecureSession = 'auth.cognito.session';
+  Future<CognitoAuthSession?>? _restoring;
+  int _sessionEpoch = 0;
   static const _kUsername = 'auth.cognito.username';
   static const _kIdToken = 'auth.cognito.id_token';
   static const _kAccessToken = 'auth.cognito.access_token';
@@ -31,12 +45,93 @@ class CognitoAuthService {
   final FlutterAppAuth _appAuth = const FlutterAppAuth();
 
   bool get isConfigured =>
-      AppRuntimeConfig.cognitoUserPoolId.isNotEmpty &&
-      AppRuntimeConfig.cognitoClientId.isNotEmpty;
+      _configuredPool != null ||
+      (AppRuntimeConfig.cognitoUserPoolId.isNotEmpty &&
+          AppRuntimeConfig.cognitoClientId.isNotEmpty);
   bool get isHostedUiConfigured =>
       isConfigured && AppRuntimeConfig.cognitoDomain.isNotEmpty;
 
-  Future<CognitoAuthSession?> restoreSession() async {
+  CognitoUserPool _userPool() {
+    if (_configuredPool != null) return _configuredPool;
+    if (!isConfigured) {
+      throw StateError('Le service de connexion est indisponible.');
+    }
+    return CognitoUserPool(
+      AppRuntimeConfig.cognitoUserPoolId,
+      AppRuntimeConfig.cognitoClientId,
+    );
+  }
+
+  Future<bool> signUp({
+    required String username,
+    required String email,
+    required String password,
+  }) async {
+    final normalizedEmail = normalizeEmail(email);
+    if (validateEmail(normalizedEmail) != null) {
+      throw CognitoClientException(
+        'Invalid email address format.',
+        code: 'InvalidParameterException',
+      );
+    }
+    final result = await _userPool().signUp(
+      username.trim(),
+      password,
+      userAttributes: [AttributeArg(name: 'email', value: normalizedEmail)],
+    );
+    return result.userConfirmed == true;
+  }
+
+  Future<void> confirmSignUp({
+    required String username,
+    required String code,
+  }) async {
+    // Never transfer an existing user's email alias to a new account.
+    await CognitoUser(
+      username.trim(),
+      _userPool(),
+    ).confirmRegistration(code.trim(), forceAliasCreation: false);
+  }
+
+  Future<void> resendSignUpCode(String username) async {
+    await CognitoUser(username.trim(), _userPool()).resendConfirmationCode();
+  }
+
+  Future<void> requestPasswordReset(String username) async {
+    await CognitoUser(username.trim(), _userPool()).forgotPassword();
+  }
+
+  Future<void> confirmPasswordReset({
+    required String username,
+    required String code,
+    required String password,
+  }) async {
+    await CognitoUser(
+      username.trim(),
+      _userPool(),
+    ).confirmPassword(code.trim(), password);
+  }
+
+  Future<CognitoAuthSession?> restoreSession() =>
+      _restoring ??= _restoreSession().whenComplete(() => _restoring = null);
+
+  Future<CognitoAuthSession?> _restoreSession() async {
+    final epoch = _sessionEpoch;
+    final stored = await _storage.read(key: _kSecureSession);
+    if (stored != null) {
+      final data = jsonDecode(stored) as Map<String, dynamic>;
+      return _restoreOrRefresh(
+        CognitoAuthSession(
+          username: data['username'] as String,
+          idToken: data['idToken'] as String,
+          accessToken: data['accessToken'] as String,
+          refreshToken: data['refreshToken'] as String,
+          expiresAtEpochSeconds: data['expiresAt'] as int,
+        ),
+        epoch,
+      );
+    }
+    // Migrate existing installations only after the encrypted write succeeds.
     final prefs = await SharedPreferences.getInstance();
     final username = prefs.getString(_kUsername);
     final idToken = prefs.getString(_kIdToken);
@@ -51,18 +146,52 @@ class CognitoAuthService {
         expiresAt == null) {
       return null;
     }
-    final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    if (expiresAt <= nowSeconds + 30) {
-      await clearSession();
-      return null;
-    }
-    return CognitoAuthSession(
+    final legacy = CognitoAuthSession(
       username: username,
       idToken: idToken,
       accessToken: accessToken,
       refreshToken: refreshToken,
       expiresAtEpochSeconds: expiresAt,
     );
+    if (epoch != _sessionEpoch) return null;
+    await _saveSession(legacy);
+    return _restoreOrRefresh(legacy, epoch);
+  }
+
+  Future<CognitoAuthSession?> _restoreOrRefresh(
+    CognitoAuthSession saved,
+    int epoch,
+  ) async {
+    if (epoch != _sessionEpoch) return null;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    if (saved.expiresAtEpochSeconds > now + 30) return saved;
+    if (saved.refreshToken.isEmpty) {
+      await clearSession();
+      return null;
+    }
+    try {
+      final refreshed = await CognitoUser(saved.username, _userPool())
+          .refreshSession(CognitoRefreshToken(saved.refreshToken))
+          .timeout(const Duration(seconds: 15));
+      if (refreshed == null || epoch != _sessionEpoch) return null;
+      final access = refreshed.accessToken.jwtToken!;
+      final session = CognitoAuthSession(
+        username: saved.username,
+        idToken: refreshed.idToken.jwtToken!,
+        accessToken: access,
+        refreshToken: refreshed.refreshToken?.token ?? saved.refreshToken,
+        expiresAtEpochSeconds: _extractExpiryEpochSeconds(access),
+      );
+      await _saveSession(session);
+      return session;
+    } on CognitoClientException catch (error) {
+      if (error.code == 'NotAuthorizedException' ||
+          error.code == 'UserNotFoundException') {
+        await clearSession();
+        return null;
+      }
+      rethrow;
+    }
   }
 
   Future<CognitoAuthSession> signIn({
@@ -74,10 +203,7 @@ class CognitoAuthService {
         'Cognito non configuré. Définissez COGNITO_USER_POOL_ID et COGNITO_CLIENT_ID.',
       );
     }
-    final userPool = CognitoUserPool(
-      AppRuntimeConfig.cognitoUserPoolId,
-      AppRuntimeConfig.cognitoClientId,
-    );
+    final userPool = _userPool();
     final user = CognitoUser(username.trim(), userPool);
     final auth = AuthenticationDetails(
       username: username.trim(),
@@ -126,12 +252,7 @@ class CognitoAuthService {
         issuer:
             'https://cognito-idp.${AppRuntimeConfig.cognitoRegion}.amazonaws.com/'
             '${AppRuntimeConfig.cognitoUserPoolId}',
-        scopes: const [
-          'openid',
-          'email',
-          'profile',
-          'aws.cognito.signin.user.admin',
-        ],
+        scopes: const ['openid', 'email', 'profile'],
         additionalParameters: const {'identity_provider': 'Google'},
         serviceConfiguration: AuthorizationServiceConfiguration(
           authorizationEndpoint: '$normalizedDomain/oauth2/authorize',
@@ -162,6 +283,21 @@ class CognitoAuthService {
   }
 
   Future<void> clearSession() async {
+    _sessionEpoch++;
+    await _storage.delete(key: _kSecureSession);
+    await _clearLegacySession();
+  }
+
+  Future<void> deleteAccount() async {
+    final token = await getAccessToken();
+    if (token == null) {
+      throw StateError('Reconnectez-vous avant de supprimer le compte.');
+    }
+    await _userPool().client!.request('DeleteUser', {'AccessToken': token});
+    await clearSession();
+  }
+
+  Future<void> _clearLegacySession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kUsername);
     await prefs.remove(_kIdToken);
@@ -182,12 +318,17 @@ class CognitoAuthService {
   }
 
   Future<void> _saveSession(CognitoAuthSession session) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kUsername, session.username);
-    await prefs.setString(_kIdToken, session.idToken);
-    await prefs.setString(_kAccessToken, session.accessToken);
-    await prefs.setString(_kRefreshToken, session.refreshToken);
-    await prefs.setInt(_kExpiresAt, session.expiresAtEpochSeconds);
+    await _storage.write(
+      key: _kSecureSession,
+      value: jsonEncode({
+        'username': session.username,
+        'idToken': session.idToken,
+        'accessToken': session.accessToken,
+        'refreshToken': session.refreshToken,
+        'expiresAt': session.expiresAtEpochSeconds,
+      }),
+    );
+    await _clearLegacySession();
   }
 
   int _extractExpiryEpochSeconds(String jwt) {
@@ -231,7 +372,13 @@ class CognitoAuthService {
         return subject;
       }
       return null;
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : cognito_auth_service._extractUsernameFromIdToken',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'cognito_auth_service._extractUsernameFromIdToken',
+      );
       return null;
     }
   }
@@ -248,7 +395,13 @@ class CognitoAuthService {
       final subject = json['sub']?.toString().trim();
       if (subject == null || subject.isEmpty) return null;
       return subject;
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : cognito_auth_service._extractSubjectFromIdToken',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'cognito_auth_service._extractSubjectFromIdToken',
+      );
       return null;
     }
   }

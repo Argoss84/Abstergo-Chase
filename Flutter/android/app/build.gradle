@@ -5,6 +5,54 @@ plugins {
 
 import java.text.SimpleDateFormat
 
+def dartDefines = [:]
+if (project.hasProperty('dart-defines')) {
+    project.property('dart-defines').split(',').each { encoded ->
+        def entry = new String(encoded.decodeBase64(), 'UTF-8')
+        def separator = entry.indexOf('=')
+        if (separator > 0) dartDefines[entry.substring(0, separator)] = entry.substring(separator + 1)
+    }
+}
+def testAdmobAppId = 'ca-app-pub-3940256099942544~3347511713'
+def useTestAds = dartDefines.get('ADS_USE_TEST_IDS', 'true') != 'false'
+// UMP identifies this application's message with the native app ID, even when
+// the banner uses a Google test unit. No real ad unit is used in test mode.
+def admobAppId = dartDefines.get('ADMOB_ANDROID_APP_ID', testAdmobAppId)
+
+tasks.register('validateNativePlugins') {
+    doLast {
+        def registrant = file('src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java')
+        def registered = registrant.exists() ? registrant.getText('UTF-8') : ''
+        ['FlutterSecureStoragePlugin', 'GoogleMobileAdsPlugin', 'UrlLauncherPlugin'].each { plugin ->
+            if (!registered.contains(plugin)) {
+                throw new GradleException("Missing Android plugin registration: ${plugin}. Run flutter pub get first; on Windows without desktop symlink support, run scripts/prepare_android.ps1.")
+            }
+        }
+    }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn('validateNativePlugins')
+}
+
+tasks.register('validateReleaseConfiguration') {
+    doLast {
+        if (dartDefines.get('ADS_ENABLED', 'false') == 'true' && !useTestAds) {
+            def bannerId = dartDefines.get('ADMOB_ANDROID_BANNER_ID', '')
+            if (!(admobAppId ==~ /ca-app-pub-[0-9]{16}~[0-9]{10}/) ||
+                    !(bannerId ==~ /ca-app-pub-[0-9]{16}\/[0-9]{10}/) ||
+                    admobAppId.startsWith('ca-app-pub-3940256099942544') ||
+                    admobAppId.startsWith('ca-app-pub-0000000000000000') ||
+                    admobAppId.split('~')[0] != bannerId.split('/')[0]) {
+                throw new GradleException('Configure valid AdMob app and banner IDs from the same account, or enable ADS_USE_TEST_IDS.')
+            }
+        }
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    dependsOn('validateReleaseConfiguration')
+}
+
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file("key.properties")
 def releaseKeystoreFile = rootProject.file("upload-keystore.jks")
@@ -55,13 +103,16 @@ android {
         multiDexEnabled true
         manifestPlaceholders += [
             appAuthRedirectScheme: "com.brokenveilprotocol.app",
-            admobAppId: project.findProperty("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
+            admobAppId: admobAppId
         ]
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders.admobAppId = admobAppId
+        }
         release {
             signingConfig = (keystorePropertiesFile.exists() && releaseKeystoreFile.exists())
                     ? signingConfigs.release
@@ -97,6 +148,14 @@ tasks.register("renameReleaseApk") {
 
 tasks.matching { it.name == "assembleRelease" }.configureEach {
     finalizedBy("renameReleaseApk")
+}
+
+tasks.matching { it.name == 'bundleRelease' }.configureEach {
+    doFirst {
+        if (!keystorePropertiesFile.exists() || !releaseKeystoreFile.exists()) {
+            throw new GradleException('A Play Store bundle requires android/key.properties and android/upload-keystore.jks. Debug signing is not accepted.')
+        }
+    }
 }
 
 flutter {

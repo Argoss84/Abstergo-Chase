@@ -233,7 +233,7 @@ void main() {
       );
 
       expect(controller.connectionStatus, 'error');
-      expect(controller.error, isNotNull);
+      expect(controller.error, 'Salon introuvable.');
       expect(controller.shouldOpenGameForCode, isTrue);
 
       controller.dispose();

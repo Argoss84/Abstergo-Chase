@@ -25,6 +25,10 @@ resource "aws_ecs_task_definition" "this" {
       environment = [
         { name = "SIGNALING_PORT", value = tostring(var.container_port) },
         { name = "SOCKET_IO_PATH", value = var.socket_io_path },
+        { name = "BDD_URL", value = var.player_platform_url },
+        { name = "REQUIRE_PLAYER_PLATFORM", value = "true" },
+        { name = "SIGNALING_PERSISTENCE_SCOPE", value = var.player_platform_scope },
+        { name = "DIAGNOSTICS_SERVER_URL", value = "https://elysium-expertise.com/abstergo-errors/api/diagnostics/server" },
         { name = "MEMORY_ONLY_MODE", value = tostring(var.memory_only_mode) },
         { name = "EMPTY_GAME_TTL_MS", value = tostring(var.empty_game_ttl_ms) },
         { name = "TURN_URLS", value = var.turn_urls },
@@ -32,6 +36,7 @@ resource "aws_ecs_task_definition" "this" {
         { name = "TURN_REALM", value = var.turn_realm },
         { name = "TURN_TTL_SECONDS", value = tostring(var.turn_ttl_seconds) }
       ]
+      secrets = [for name, arn in var.player_platform_secret_arns : { name = name, valueFrom = arn }]
     }
   ])
 }
@@ -56,10 +61,11 @@ resource "aws_ecs_service" "this" {
     container_port   = var.container_port
   }
 
-  deployment_minimum_healthy_percent = 50
-  deployment_maximum_percent         = 200
+  # Exactly one writer per persistence scope. Stop the previous task first.
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
 
-  depends_on = [aws_lb_listener.tcp]
+  depends_on = [aws_lb_listener.tls, aws_iam_role_policy.player_platform_secrets]
 
   lifecycle {
     # Runtime scale-to-zero is owned by hibernate-controller (Lambda).

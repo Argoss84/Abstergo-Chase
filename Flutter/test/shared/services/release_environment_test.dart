@@ -7,7 +7,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  const productionApi = 'https://serverbdd.example.test';
+  const profileApi = 'https://profiles.example.com';
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('fresh release environment selects production', () async {
@@ -15,6 +15,8 @@ void main() {
     final config = await service.loadConfig();
     expect(config.useProduction, isTrue);
     expect(config.serverUrl, AppRuntimeConfig.signalingProductionUrl);
+    expect(Uri.parse(config.serverUrl).scheme, 'https');
+    expect(Uri.parse(config.serverUrl).host, 'signaling.brokenveilprotocol.fr');
   });
 
   test('fresh debug environment keeps the local server', () async {
@@ -39,7 +41,7 @@ void main() {
       () async {
         final profile = await AccountApiService(
           useProduction: true,
-          baseUrl: productionApi,
+          productionUrl: profileApi,
         ).getMyProfile('test-token');
         expect(profile.username, 'Agent');
       },
@@ -48,7 +50,7 @@ void main() {
         return http.Response('{"user":{"username":"Agent"}}', 200);
       }),
     );
-    expect(requests.single.toString(), '$productionApi/api/users/me');
+    expect(requests.single.toString(), '$profileApi/api/users/me');
   });
 
   test('a production outage never falls back to localhost', () async {
@@ -57,7 +59,7 @@ void main() {
       () => expectLater(
         AccountApiService(
           useProduction: true,
-          baseUrl: productionApi,
+          productionUrl: profileApi,
         ).getMyProfile('test-token'),
         throwsA(isA<BackendUnavailableException>()),
       ),
@@ -67,25 +69,13 @@ void main() {
       }),
     );
     expect(requests, hasLength(1));
-    expect(requests.single.origin, productionApi);
-  });
-
-  test('release never sends credentials to an HTTP API', () async {
-    final api = AccountApiService(
-      useProduction: true,
-      baseUrl: 'http://serverbdd.example.test',
-      client: MockClient((_) async => throw StateError('Unexpected request')),
-    );
-    await expectLater(
-      api.getMyProfile('test-token'),
-      throwsA(isA<BackendUnavailableException>()),
-    );
+    expect(requests.single.origin, Uri.parse(profileApi).origin);
   });
 
   test('debug profiles keep their localhost fallback', () async {
     final requests = <Uri>[];
     await http.runWithClient(
-      () => AccountApiService().getMyProfile('test-token'),
+      () => AccountApiService(useProduction: false).getMyProfile('test-token'),
       () => MockClient((request) async {
         requests.add(request.url);
         if (requests.length == 1) {

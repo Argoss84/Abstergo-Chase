@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:broken_veil_protocol/app/config/app_runtime_config.dart';
 import 'package:flutter/foundation.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:http/http.dart' as http;
 
 class AccountApiException implements Exception {
@@ -20,7 +21,17 @@ class SessionInvalidatedException extends AccountApiException {
 }
 
 class BackendUnavailableException extends AccountApiException {
-  const BackendUnavailableException(String message) : super(message, 503);
+  const BackendUnavailableException(String message, {this.cause})
+    : super(message, 503);
+  final Object? cause;
+  @override
+  String toString() => cause == null ? message : '$message ($cause)';
+}
+
+class ProfileServiceNotConfiguredException implements Exception {
+  const ProfileServiceNotConfiguredException();
+  @override
+  String toString() => 'Le service de profils n’est pas encore activé.';
 }
 
 class PlayerAccountProfile {
@@ -63,20 +74,29 @@ class PlayerAccountProfile {
 
 class AccountApiService {
   AccountApiService({
-    bool useProduction = kReleaseMode,
+    bool useProduction =
+        kReleaseMode || const bool.hasEnvironment('SERVERBDD_PRODUCTION_URL'),
     http.Client? client,
     String? baseUrl,
+    String? productionUrl,
   }) : _useProduction = useProduction,
        _baseUrl =
            baseUrl ??
+           productionUrl ??
            (useProduction
                ? AppRuntimeConfig.serverBddProductionUrl
                : AppRuntimeConfig.serverBddDevelopmentUrl),
-       _client = client ?? http.Client();
+       _client = client {
+    final uri = Uri.tryParse(_baseUrl);
+    AppLogger.info(
+      'Player API configuration: production=$_useProduction, '
+      'scheme=${uri?.scheme}, host=${uri?.host}, configured=$isConfigured',
+    );
+  }
 
   final bool _useProduction;
   final String _baseUrl;
-  final http.Client _client;
+  http.Client? _client;
 
   bool get isConfigured => _endpoints.isNotEmpty;
 
@@ -104,6 +124,9 @@ class AccountApiService {
     Map<String, Object?>? body,
     Map<String, String>? query,
   }) async {
+    if (!isConfigured) throw const ProfileServiceNotConfiguredException();
+    Object? lastFailure;
+    StackTrace? lastTrace;
     for (final uri in _endpoints) {
       final endpoint = uri.replace(
         pathSegments: [
@@ -121,7 +144,7 @@ class AccountApiService {
           request.headers['Content-Type'] = 'application/json';
           request.body = jsonEncode(body);
         }
-        final response = await _client
+        final response = await (_client ??= http.Client())
             .send(request)
             .then(http.Response.fromStream)
             .timeout(const Duration(seconds: 12));
@@ -139,16 +162,22 @@ class AccountApiService {
           );
         }
         return value ?? {};
-      } on TimeoutException {
-        continue;
-      } on SocketException {
-        continue;
-      } on http.ClientException {
-        continue;
+      } catch (error, trace) {
+        if (error is! TimeoutException &&
+            error is! SocketException &&
+            error is! http.ClientException) {
+          rethrow;
+        }
+        lastFailure = error;
+        lastTrace = trace;
       }
     }
-    throw const BackendUnavailableException(
-      'API du compte inaccessible ou adresse HTTPS à configurer.',
+    Error.throwWithStackTrace(
+      BackendUnavailableException(
+        'Le service de profils est injoignable pour le moment.',
+        cause: lastFailure,
+      ),
+      lastTrace ?? StackTrace.current,
     );
   }
 
@@ -201,6 +230,10 @@ class AccountApiService {
     return PlayerAccountProfile.fromJson(
       Map<String, dynamic>.from(result['user'] as Map),
     );
+  }
+
+  Future<void> deleteMyAccount(String accessToken) async {
+    await request(accessToken, '/users/me', method: 'DELETE');
   }
 
   Future<void> logout(String accessToken) async {

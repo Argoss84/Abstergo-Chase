@@ -68,7 +68,7 @@ async function api(path, { method = 'GET', body, signal } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && session) headers['X-CSRF-Token'] = session.csrfToken;
-  const response = await fetch('/admin/api/' + path, {
+  const response = await fetch(new URL('api/' + path, window.location.href), {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin', cache: 'no-store', signal,
   });

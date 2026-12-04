@@ -1,7 +1,9 @@
+import 'package:broken_veil_protocol/shared/services/signaling_session.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'dart:async';
 
 import 'package:broken_veil_protocol/shared/services/signaling_wake_service.dart';
-import 'package:broken_veil_protocol/shared/services/signaling_session.dart';
+import 'package:broken_veil_protocol/shared/utils/signaling_error_message.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 class LobbySocketService {
@@ -75,6 +77,13 @@ class LobbySocketService {
       _connectedOrigin = origin;
       _connectedPath = socketPath;
       _hasConnectedAtLeastOnce = false;
+      _socket!.on('connect_error', (error) {
+        AppLogger.error(
+          'Connexion au salon impossible',
+          error: error,
+          source: 'lobby.socket.connect_error',
+        );
+      });
       _socket!.on('message', (data) {
         if (data is Map) {
           final normalized = Map<String, dynamic>.from(
@@ -141,7 +150,7 @@ class LobbySocketService {
   }) async {
     final socket = _socket;
     if (socket == null || !socket.connected) {
-      throw Exception('Connexion au lobby indisponible.');
+      throw Exception('Connexion au salon indisponible.');
     }
     final wait = Completer<JoinLobbyResult>();
     late final StreamSubscription<Map<String, dynamic>> sub;
@@ -150,7 +159,11 @@ class LobbySocketService {
       final payload = event['payload'];
       if (type == 'lobby:error') {
         if (!wait.isCompleted) {
-          wait.completeError(Exception(payload?.toString() ?? 'Erreur lobby'));
+          wait.completeError(
+            Exception(
+              signalingErrorMessage(payload, fallback: 'Erreur du salon'),
+            ),
+          );
         }
       }
       if (type == 'lobby:joined' && payload is Map) {
@@ -331,7 +344,13 @@ class LobbySocketService {
     });
     try {
       return await wait.future.timeout(timeout);
-    } catch (_) {
+    } catch (caughtError, caughtStackTrace) {
+      AppLogger.error(
+        'Erreur interceptée : lobby_socket_service.requestTurnCredentials',
+        error: caughtError,
+        stackTrace: caughtStackTrace,
+        source: 'lobby_socket_service.requestTurnCredentials',
+      );
       return null;
     } finally {
       await sub.cancel();

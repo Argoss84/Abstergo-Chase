@@ -70,11 +70,11 @@ void main() {
           initial: CreateLobbyFormData.initial(),
           onClose: (value) => result = value,
         );
-        await tester.ensureVisible(find.text('Rôles et capture'));
+        await tester.ensureVisible(find.text('Piratage et capture'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Rôles et capture'));
+        await tester.tap(find.text('Piratage et capture'));
         await tester.pumpAndSettle();
-        final field = find.widgetWithText(TextFormField, 'Durée du hack');
+        final field = find.widgetWithText(TextFormField, 'Durée du piratage');
         await tester.ensureVisible(field);
         await tester.pumpAndSettle();
         await tester.enterText(field, entry.key);
