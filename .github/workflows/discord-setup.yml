@@ -1,0 +1,45 @@
+name: Serveur Discord
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "simulation : affiche les changements sans rien toucher ; appliquer : les fait"
+        type: choice
+        options: [simulation, appliquer]
+        default: simulation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-setup
+  cancel-in-progress: false
+
+jobs:
+  serveur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tests
+        working-directory: Discord
+        run: python -m unittest discover -s tests
+
+      - name: Construction du serveur (${{ inputs.mode }})
+        working-directory: Discord
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "appliquer" ]; then
+            python setup.py
+          else
+            python setup.py --dry-run --onboarding-diagnostics
+          fi

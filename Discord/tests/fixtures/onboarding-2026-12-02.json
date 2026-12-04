@@ -1,0 +1,259 @@
+{
+  "source": "https://github.com/Argoss84/Abstergo-Chase/actions/runs/46911984854",
+  "captured_at": "2026-12-02T15:18:04Z",
+  "onboarding": {
+    "below_requirements": false,
+    "default_channel_ids": [
+      "1577698443650924545",
+      "1577698451943067649",
+      "1577698452853362758",
+      "1577694811698241606",
+      "1577698446113112204",
+      "1577698450706014348",
+      "1577698449900445838",
+      "1577698453683966093",
+      "1577698444880117872",
+      "1577698446884868121"
+    ],
+    "enabled": true,
+    "guild_id": "1577690629528363101",
+    "mode": 0,
+    "onboarding_prompts_seen": {},
+    "onboarding_responses_seen": {},
+    "prompts": [
+      {
+        "id": "1577698462999257123",
+        "in_onboarding": true,
+        "options": [
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": "⭐"
+            },
+            "id": "1577698462999257126",
+            "role_ids": [
+              "1577694767741931621"
+            ],
+            "title": "Aix-en-Provence"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698462999257127",
+            "role_ids": [
+              "1577694768241189037"
+            ],
+            "title": "Auvergne-Rhône-Alpes"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116426",
+            "role_ids": [
+              "1577694769583235113"
+            ],
+            "title": "Bourgogne-Franche-Comté"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116427",
+            "role_ids": [
+              "1577694770761965678"
+            ],
+            "title": "Bretagne"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116428",
+            "role_ids": [
+              "1577694771743424613"
+            ],
+            "title": "Centre-Val de Loire"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116429",
+            "role_ids": [
+              "1577694773479874611"
+            ],
+            "title": "Corse"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116430",
+            "role_ids": [
+              "1577694775338082384"
+            ],
+            "title": "Grand Est"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116431",
+            "role_ids": [
+              "1577694794522558585"
+            ],
+            "title": "Hauts-de-France"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116432",
+            "role_ids": [
+              "1577694796108144762"
+            ],
+            "title": "Île-de-France"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116433",
+            "role_ids": [
+              "1577694797035216917"
+            ],
+            "title": "Normandie"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116434",
+            "role_ids": [
+              "1577694797991252208"
+            ],
+            "title": "Nouvelle-Aquitaine"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463293116435",
+            "role_ids": [
+              "1577694799169851464"
+            ],
+            "title": "Occitanie"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463318147212",
+            "role_ids": [
+              "1577694800340197581"
+            ],
+            "title": "Pays de la Loire"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463318147213",
+            "role_ids": [
+              "1577694802554654750"
+            ],
+            "title": "Provence-Alpes-Côte d'Azur"
+          },
+          {
+            "channel_ids": [],
+            "description": "",
+            "emoji": {
+              "animated": false,
+              "id": null,
+              "name": null
+            },
+            "id": "1577698463318147214",
+            "role_ids": [
+              "1577694803833913454"
+            ],
+            "title": "Outre-mer"
+          }
+        ],
+        "required": true,
+        "single_select": true,
+        "title": "Où jouez-vous ?",
+        "type": 1
+      }
+    ],
+    "responses": []
+  },
+  "channel_refs": {
+    "1577694811698241606": "@channel:règles",
+    "1577698443650924545": "@channel:annonces",
+    "1577698444880117872": "@channel:présentez-vous",
+    "1577698446113112204": "@channel:cherche-partie",
+    "1577698446884868121": "@channel:organiser-une-partie",
+    "1577698449900445838": "@channel:discussions",
+    "1577698450706014348": "@channel:stratégies",
+    "1577698451943067649": "@channel:photos-de-parties",
+    "1577698452853362758": "@channel:bugs",
+    "1577698453683966093": "@channel:idées"
+  }
+}
