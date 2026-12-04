@@ -1,4 +1,5 @@
 import 'package:broken_veil_protocol/app/providers.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/features/auth/presentation/account_access_page.dart';
 import 'package:broken_veil_protocol/shared/widgets/app_page_body.dart';
 import 'package:broken_veil_protocol/shared/widgets/privacy_links.dart';
@@ -167,7 +168,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Connexion'),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Connexion'),
+            if (AppLogger.appVersion.isNotEmpty)
+              Text(
+                'Version ${AppLogger.appVersion}',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+          ],
+        ),
         actions: [
           IconButton(
             onPressed: () => context.push(ErrorJournalPage.routePath),
@@ -200,6 +212,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               icon: Icons.shield_outlined,
                             ),
                             const SizedBox(height: 24),
+                            OutlinedButton.icon(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => _openAccess(
+                                      AccountAccessPage.registerPath,
+                                    ),
+                              icon: const Icon(Icons.person_add_alt),
+                              label: const Text('Créer un compte'),
+                            ),
+                            const Divider(height: 24),
                             if (widget.message != null) ...[
                               AppNotice(message: widget.message!),
                               const SizedBox(height: 16),
@@ -260,16 +282,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                       AccountAccessPage.resetPath,
                                     ),
                               child: const Text('Mot de passe oublié ?'),
-                            ),
-                            const Divider(),
-                            OutlinedButton.icon(
-                              onPressed: isSubmitting
-                                  ? null
-                                  : () => _openAccess(
-                                      AccountAccessPage.registerPath,
-                                    ),
-                              icon: const Icon(Icons.person_add_alt),
-                              label: const Text('Créer un compte'),
                             ),
                             TextButton(
                               onPressed: isSubmitting

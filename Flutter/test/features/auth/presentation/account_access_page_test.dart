@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:broken_veil_protocol/app/providers.dart';
 import 'package:broken_veil_protocol/app/router/app_router.dart';
+import 'package:broken_veil_protocol/core/logging/app_logger.dart';
 import 'package:broken_veil_protocol/features/auth/application/cognito_auth_controller.dart';
 import 'package:broken_veil_protocol/features/auth/data/cognito_auth_service.dart';
 import 'package:broken_veil_protocol/features/auth/presentation/account_access_page.dart';
@@ -74,6 +75,44 @@ void main() {
       await file.parent.create(recursive: true);
       await file.writeAsBytes(png!.buffer.asUint8List());
       screenshot.dispose();
+    });
+  }
+
+  for (final size in [const Size(320, 568), const Size(360, 640)]) {
+    testWidgets('registration is visible without scrolling at $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      final previousVersion = AppLogger.appVersion;
+      AppLogger.appVersion = '1.0.21+22';
+      final auth = CognitoAuthController(authService: _Auth())
+        ..isInitializing = false;
+      final router = buildAppRouter(auth);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        auth.dispose();
+        AppLogger.appVersion = previousVersion;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authControllerProvider.overrideWithValue(auth)],
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Version 1.0.21+22').hitTestable(), findsOneWidget);
+      expect(find.text('Créer un compte').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Créer un compte'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountAccessPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   }
 

@@ -11,5 +11,7 @@
   "SIGNALING_WAKE_URL": "https://gclhwu5t6clq7gbapgyft4537e0txnua.lambda-url.eu-west-3.on.aws/",
   "SIGNALING_WAKE_TOKEN": "zvWIuT51r6qCjH17nhuMwtKwh0xq3iUS",
   "VOICE_STUN_URL": "stun:35.181.228.185:3478",
-  "SERVERBDD_PRODUCTION_URL": "https://brokenveilprotocol.fr/player-api"
+  "SERVERBDD_PRODUCTION_URL": "https://brokenveilprotocol.fr/player-api",
+  "ERROR_COLLECTOR_URL": "https://elysium-expertise.com/abstergo-errors/api/errors",
+  "ERROR_REPORTING_ENVIRONMENT": "production"
 }
